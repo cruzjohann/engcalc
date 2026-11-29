@@ -96,7 +96,7 @@ function upd(){S0=solve(f,null,true);S1=solve(f,xa,true);
  s+='<text x="'+(FX1+6)+'" y="179" style="font-size:11px;fill:var(--text-secondary)">Hz</text><text x="'+(FX1+6)+'" y="193" style="font-size:11px;fill:var(--text-muted)">ω_r</text><text x="16" y="100" transform="rotate(-90 16 100)" text-anchor="middle" style="font-size:11px;fill:var(--text-secondary)">hr</text>';
  [0,0.4,0.8].forEach(t=>{s+='<line x1="'+FX0+'" x2="'+FX1+'" y1="'+CY(t)+'" y2="'+CY(t)+'" stroke="var(--border)"/><text x="44" y="'+(CY(t)+4)+'" text-anchor="end" style="font-size:11px;fill:var(--text-secondary)">'+t+'</text>';});
  const x=CX(f),y0=CY(S0.hr),y1=CY(S1.hr);let [m0,m1]=sep(y0,y1,32,170);
- s+='<path d="'+p0+'" fill="none" stroke="var(--text-muted)" stroke-width="1.5" stroke-dasharray="4 3"/><path d="'+p1+'" fill="none" stroke="#D85A30" stroke-width="2"/>'+cap(x-4,165,y0,GR,true,6)+cap(x+4,165,y1,GN,false,6)+lab(540,m0,h0,'no vessel',GR,x-4,y0)+lab(540,m1,h1,'with vessel',GN,x+4,y1)+'<rect id="hit" x="'+FX0+'" y="30" width="'+(FX1-FX0)+'" height="135" fill="transparent" style="cursor:pointer"/>';
+ s+='<path d="'+p0+'" fill="none" stroke="var(--text-muted)" stroke-width="1.5" stroke-dasharray="4 3"/><path d="'+p1+'" fill="none" stroke="#D85A30" stroke-width="2"/>'+cap(x,165,y0,GR,true,6)+cap(x,165,y1,GN,false,6)+lab(540,m0,h0,'no vessel',GR,x,y0)+lab(540,m1,h1,'with vessel',GN,x,y1)+'<rect id="hit" x="'+FX0+'" y="30" width="'+(FX1-FX0)+'" height="135" fill="transparent" style="cursor:pointer"/>';
  document.getElementById('fr').innerHTML=s;
  document.getElementById('hit').onclick=e=>{const b=e.target.getBoundingClientRect();f=Math.round((0.02+(e.clientX-b.left)/b.width*1.48)/0.005)*0.005;document.getElementById('fq').value=f;upd();};
 }
