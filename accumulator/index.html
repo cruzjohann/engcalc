@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Accumulator placement explorer: Chaudhry Example 8-2 — Cruz</title>
+<style>
+:root{--bg:#0f1117;--surface:#1a1d27;--surface2:#22263a;--border:#2e3350;--accent:#4f8ef7;--accent2:#38d9a9;--warn:#f7a84f;--text:#e4e8f5;--muted:#7a82a6}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(--text);padding:1.5rem 1rem}
+.container{max-width:980px;margin:0 auto}
+header{margin-bottom:1.2rem}
+h1{font-size:1.5rem;color:var(--accent);margin-bottom:.4rem}
+header p{color:var(--muted);font-size:.92rem;line-height:1.5}
+a{color:var(--accent)}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:1rem 1.2rem;margin-bottom:1rem}
+.card h2{font-size:.85rem;color:var(--accent);text-transform:uppercase;letter-spacing:.08em;margin-bottom:.6rem}
+.controls{display:grid;grid-template-columns:repeat(3,1fr);gap:1rem}
+@media(max-width:700px){.controls{grid-template-columns:1fr}}
+label{display:block;font-size:.82rem;color:var(--muted);margin-bottom:.3rem}
+label b{color:var(--text);font-weight:600}
+input[type=range]{width:100%;accent-color:var(--accent)}
+svg{width:100%;height:auto;display:block}
+.readout{display:flex;gap:1.5rem;flex-wrap:wrap;font-size:.9rem;margin-top:.4rem}
+.readout span b{color:var(--warn)}
+.note{color:var(--muted);font-size:.82rem;line-height:1.5}
+input.fslider{display:block;margin:0 0 0 7.45%;width:90.4%}
+</style>
+</head>
+<body>
+<div class="container">
+<header>
+<h1>Accumulator placement explorer: Chaudhry Example 8-2</h1>
+<p>Transfer matrix model of Example 8-2 in Chaudhry's <i>Applied Hydraulic Transients</i> (reservoir, 500 m pipe, tee with a 200 m dead-end branch, 250 m pipe, oscillating valve discharging to atmosphere), with a gas accumulator you can move along the main line. Line pressure 10.8 bar abs, isothermal gas, no friction. Companion to the LinkedIn article <a href="https://www.linkedin.com/pulse/where-locate-accumulator-chaudhry-example-8-2-again-johann-cruz-vvhcc/">Where to locate an accumulator</a>. Code: <a href="https://github.com/cruzjohann/engcalc/tree/main/tmm-checks">tmm-checks on GitHub</a>.</p>
+</header>
+
+<div class="card">
+<h2>Accumulator</h2>
+<div class="controls">
+<div><label>Gas volume V: <b id="vV"></b></label><input id="V" type="range" min="0" max="5" step="0.05" value="0.5"></div>
+<div><label>Position from the reservoir: <b id="vX"></b></label><input id="X" type="range" min="0" max="750" step="5" value="750"></div>
+<div><label>Connection resistance R (orifice): <b id="vR"></b></label><input id="R" type="range" min="0" max="400" step="5" value="0"></div>
+</div>
+</div>
+
+<div class="card">
+<h2>Frequency response at the valve</h2>
+<svg id="fr" viewBox="0 0 940 330"></svg>
+<input id="F" class="fslider" type="range" min="0.02" max="1.5" step="0.001" value="1.0">
+<div class="readout"><span>Forcing frequency: <b id="vF"></b></span><span>h<sub>r</sub> at the valve, no vessel: <b id="h0"></b></span><span>h<sub>r</sub> at the valve, with vessel: <b id="h1"></b></span></div>
+</div>
+
+<div class="card">
+<h2>Head amplitude along the main line at the forcing frequency</h2>
+<svg id="pr" viewBox="0 0 940 300"></svg>
+<p class="note">The value at the valve end of this plot is the same h<sub>r</sub> as the marker on the frequency response. h<sub>r</sub> = 2|h|/H<sub>o</sub>; the highest possible value is 4k = 0.8. At 1, 3, 5 Hz the branch holds the head at the tee still (a pressure node), so a vessel at the tee has no effect at those frequencies.</p>
+</div>
+
+<div class="card note">
+Model: field matrices for each pipe (Eq. 8-37), dead-end branch point matrix (Eq. 8-87), oscillating valve to atmosphere (H<sub>o</sub> = 100 m, k = 0.2), accumulator point matrix [[1, −Y],[0, 1]] with Y = 1/(R + 1/(jωC<sub>s</sub>)) and C<sub>s</sub> = ρgV/p. The orifice is a linear resistance; a real orifice is nonlinear, so use the R results for the trend only. Checked against the book (h<sub>r</sub> = 0.169 at ω<sub>r</sub> = 2) and against a separate method of characteristics model.
+</div>
+</div>
+
+<script>
+const g=9.80665,Ho=100,Qo=0.314,k=0.2,tau0=1,rho=999,patm=101325;
+const P1={a:1000,D:1.81},P2={a:1000,D:1.05},PB={L:200,a:800,D:1.36};
+const CSU=rho*g/(rho*g*Ho+patm);
+const FTH=1/3; // omega_r = f / (1/3 Hz), as in the book's figure
+// complex helpers [re,im]
+const C=(r,i=0)=>[r,i],add=(a,b)=>[a[0]+b[0],a[1]+b[1]],sub=(a,b)=>[a[0]-b[0],a[1]-b[1]],
+mul=(a,b)=>[a[0]*b[0]-a[1]*b[1],a[0]*b[1]+a[1]*b[0]],div=(a,b)=>{const d=b[0]*b[0]+b[1]*b[1];return[(a[0]*b[0]+a[1]*b[1])/d,(a[1]*b[0]-a[0]*b[1])/d]},abs=a=>Math.hypot(a[0],a[1]);
+function Fm(p,L,w){const A=Math.PI*p.D*p.D/4,Cc=p.a/(g*A),b=L/p.a*w,co=Math.cos(b),si=Math.sin(b);return[[C(co),C(0,-si/Cc)],[C(0,-Cc*si),C(co)]];}
+function mm(A,B){return[[add(mul(A[0][0],B[0][0]),mul(A[0][1],B[1][0])),add(mul(A[0][0],B[0][1]),mul(A[0][1],B[1][1]))],[add(mul(A[1][0],B[0][0]),mul(A[1][1],B[1][0])),add(mul(A[1][0],B[0][1]),mul(A[1][1],B[1][1]))]];}
+function mv(A,v){return[add(mul(A[0][0],v[0]),mul(A[0][1],v[1])),add(mul(A[1][0],v[0]),mul(A[1][1],v[1]))];}
+function events(w,V,xa,R){const Fb=Fm(PB,PB.L,w);const ev=[[500,[[C(1),div(Fb[0][1],Fb[0][0])],[C(0),C(1)]]]];
+ if(V>0){const Cs=CSU*V;const Y=div(C(1),add(C(R),div(C(1),C(0,w*Cs))));ev.push([xa,[[C(1),[-Y[0],-Y[1]]],[C(0),C(1)]]]);}return ev;}
+function march(M,x0,x1,w,ev,vec){let x=x0;while(x<x1-1e-9){let bp=x1;if(x<500&&500<bp)bp=500;for(const[ex]of ev)if(x+1e-9<ex&&ex<bp)bp=ex;
+ const p=x<500-1e-9?P1:P2;const F=Fm(p,bp-x,w);M=vec?mv(F,M):mm(F,M);for(const[ex,E]of ev)if(Math.abs(ex-bp)<1e-9)M=vec?mv(E,M):mm(E,M);x=bp;}return M;}
+function nudge(f){return Math.abs(Math.cos(2*Math.PI*f*PB.L/PB.a))<1e-3?f+2e-4:f;}
+function q1of(U){return div(C(-2*Ho*k/tau0),sub(U[1][0],mul(C(2*Ho/Qo),U[0][0])));}
+function resp(f,V,xa,R){const w=2*Math.PI*f;const U=march([[C(1),C(0)],[C(0),C(1)]],0,750,w,events(w,V,xa,R),false);return 2*abs(mul(U[1][0],q1of(U)))/Ho;}
+function prof(f,V,xa,R){f=nudge(f);const w=2*Math.PI*f,ev=events(w,V,xa,R);const U=march([[C(1),C(0)],[C(0),C(1)]],0,750,w,ev,false);
+ let z=[q1of(U),C(0)],xp=0;const out=[[0,0]];for(let x=5;x<=750+1e-6;x+=5){z=march(z,xp,x,w,ev,true);out.push([x,2*abs(z[1])/Ho]);xp=x;}return out;}
+
+const NS='http://www.w3.org/2000/svg';
+function el(t,a,p){const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e;}
+function txt(p,x,y,s,a={}){const e=el('text',Object.assign({x,y,fill:'#7a82a6','font-size':13},a),p);e.textContent=s;return e;}
+const fr=document.getElementById('fr'),pr=document.getElementById('pr');
+const FX0=70,FX1=920,FT=15,FB=280;const fx=f=>FX0+(f/1.5)*(FX1-FX0),fy=h=>FB-(h/0.8)*(FB-FT);
+const PX0=70,PX1=920,PT=20,PB2=250;const px=x=>PX0+(x/750)*(PX1-PX0);let PMAX=0.8;const py=h=>PB2-(h/PMAX)*(PB2-PT);
+const fs=[];for(let i=0;i<=900;i++)fs.push(0.005+i*(1.5-0.005)/900);
+let base0=fs.map(f=>resp(f,0,0,0));
+function axesFR(){fr.innerHTML='';
+ for(let h=0;h<=0.8+1e-9;h+=0.2){el('line',{x1:FX0,x2:FX1,y1:fy(h),y2:fy(h),stroke:'#2e3350'},fr);txt(fr,FX0-8,fy(h)+4,h.toFixed(1),{'text-anchor':'end'});}
+ for(let wr=0;wr<=4.5+1e-9;wr+=0.5){const f=wr*FTH;el('line',{x1:fx(f),x2:fx(f),y1:FT,y2:FB,stroke:'#22263a'},fr);txt(fr,fx(f),FB+18,wr.toFixed(1),{'text-anchor':'middle'});}
+ txt(fr,(FX0+FX1)/2,FB+40,'ω_r = ω/ω_th   (1.0 = 0.333 Hz; 3.0 = 1.0 Hz; 4.5 = 1.5 Hz)',{'text-anchor':'middle'});
+ txt(fr,18,(FT+FB)/2,'h_r at valve',{transform:`rotate(-90 18 ${(FT+FB)/2})`,'text-anchor':'middle'});}
+function path(pts,X,Y){return pts.map((p,i)=>(i?'L':'M')+X(p[0]).toFixed(1)+','+Y(Math.min(p[1],1)).toFixed(1)).join('');}
+function draw(){
+ const V=+Vs.value,xa=+Xs.value,R=+Rs.value,f=+Fs.value;
+ vV.textContent=V.toFixed(2)+' m³';vX.textContent=xa+' m'+(xa===500?' (tee)':xa===750?' (valve)':xa===0?' (reservoir)':'');vR.textContent=R+' s/m²';
+ vF.textContent=f.toFixed(3)+' Hz (ω_r = '+(f/FTH).toFixed(2)+')';
+ axesFR();
+ el('path',{d:path(fs.map((f,i)=>[f,base0[i]]),fx,fy),stroke:'#7a82a6','stroke-width':1.5,fill:'none'},fr);
+ const r1=V>0?fs.map(f=>resp(f,V,xa,R)):base0;
+ el('path',{d:path(fs.map((f,i)=>[f,r1[i]]),fx,fy),stroke:'#4f8ef7','stroke-width':2.2,fill:'none'},fr);
+ el('line',{x1:FX1-210,x2:FX1-185,y1:FT+12,y2:FT+12,stroke:'#7a82a6','stroke-width':2},fr);txt(fr,FX1-180,FT+16,'no vessel');
+ el('line',{x1:FX1-210,x2:FX1-185,y1:FT+30,y2:FT+30,stroke:'#4f8ef7','stroke-width':2},fr);txt(fr,FX1-180,FT+34,'with vessel');
+ const h0=resp(f,0,0,0),h1=V>0?resp(f,V,xa,R):h0;
+ el('line',{x1:fx(f),x2:fx(f),y1:FT,y2:FB,stroke:'#f7a84f','stroke-dasharray':'4 4'},fr);
+ el('circle',{cx:fx(f),cy:fy(h1),r:6,fill:'#f7a84f'},fr);
+ const lx=fx(f)>FX1-150?fx(f)-10:fx(f)+10;txt(fr,lx,Math.max(fy(h1)-10,FT+50),'h_r = '+h1.toFixed(3),{fill:'#f7a84f','font-size':14,'font-weight':600,'text-anchor':fx(f)>FX1-150?'end':'start'});
+ h0e.textContent=h0.toFixed(3);h1e.textContent=h1.toFixed(3);
+ // profile
+ const p0=prof(f,0,0,0),p1=V>0?prof(f,V,xa,R):p0;PMAX=Math.max(0.1,Math.ceil(Math.max(...p0.map(p=>p[1]),...p1.map(p=>p[1]))*10)/10);
+ pr.innerHTML='';const step=PMAX>0.4?0.2:0.05;
+ for(let h=0;h<=PMAX+1e-9;h+=step){el('line',{x1:PX0,x2:PX1,y1:py(h),y2:py(h),stroke:'#2e3350'},pr);txt(pr,PX0-8,py(h)+4,h.toFixed(2),{'text-anchor':'end'});}
+ for(let x=0;x<=750;x+=125){txt(pr,px(x),PB2+18,x,{'text-anchor':'middle'});}
+ txt(pr,(PX0+PX1)/2,PB2+40,'Distance from the reservoir (m)',{'text-anchor':'middle'});
+ txt(pr,18,(PT+PB2)/2,'2|h|/H_o',{transform:`rotate(-90 18 ${(PT+PB2)/2})`,'text-anchor':'middle'});
+ el('line',{x1:px(500),x2:px(500),y1:PT,y2:PB2,stroke:'#38d9a9','stroke-dasharray':'3 5'},pr);txt(pr,px(500)+5,PT+12,'tee',{fill:'#38d9a9'});
+ txt(pr,px(750)-5,PT+12,'valve',{'text-anchor':'end'});
+ el('path',{d:path(p0,px,py),stroke:'#7a82a6','stroke-width':1.5,fill:'none'},pr);
+ el('path',{d:path(p1,px,py),stroke:'#4f8ef7','stroke-width':2.2,fill:'none'},pr);
+ if(V>0){const yb=PB2;el('rect',{x:px(xa)-7,y:yb-16,width:14,height:16,rx:3,fill:'#38d9a9'},pr);const far=xa>680;txt(pr,far?px(xa)-12:px(xa),far?yb-4:yb-20,'vessel',{fill:'#38d9a9','text-anchor':far?'end':'middle'});}
+ const hv=p1[p1.length-1][1];el('circle',{cx:px(750),cy:py(hv),r:6,fill:'#f7a84f'},pr);
+ txt(pr,px(750)-10,Math.min(Math.max(py(hv)-10,PT+28),PB2-26),'h_r = '+hv.toFixed(3),{fill:'#f7a84f','font-size':14,'font-weight':600,'text-anchor':'end'});
+}
+const [Vs,Xs,Rs,Fs]=['V','X','R','F'].map(id=>document.getElementById(id));
+const [vV,vX,vR,vF,h0e,h1e]=['vV','vX','vR','vF','h0','h1'].map(id=>document.getElementById(id));
+[Vs,Xs,Rs,Fs].forEach(s=>s.addEventListener('input',draw));draw();
+</script>
+</body>
+</html>
