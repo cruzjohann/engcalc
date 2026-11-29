@@ -18,6 +18,7 @@ button{font-family:inherit;background:var(--surface-2);color:var(--text-primary)
 .mb{font-size:13px;padding:6px 12px}
 .mb.on{background:var(--bg-accent);color:var(--text-accent);border-color:var(--border-accent)}
 .rw{display:flex;align-items:center;gap:12px;margin:.4rem 0}
+.num{width:80px;font:inherit;font-size:14px;padding:3px 6px;border:1px solid var(--border-strong);border-radius:6px;background:var(--surface-2);color:var(--text-primary)}
 .ax{display:block;margin:-4px 0 0 7.35%;width:66.2%}
 .foot{font-size:12px;color:var(--text-muted);line-height:1.5;margin-top:1.4rem;border-top:1px solid var(--border);padding-top:.8rem}
 </style>
@@ -47,14 +48,16 @@ button{font-family:inherit;background:var(--surface-2);color:var(--text-primary)
 <line x1="54" y1="115" x2="520" y2="115" stroke="var(--border-strong)" stroke-dasharray="3 3" stroke-width="0.8"/>
 <line x1="60" y1="10" x2="82" y2="10" stroke="var(--text-muted)" stroke-width="2" stroke-dasharray="4 3"/><text x="88" y="14" style="font-size:12px;fill:var(--text-secondary)">No accumulator</text>
 <line x1="212" y1="10" x2="234" y2="10" stroke="#D85A30" stroke-width="2.5"/><text x="240" y="14" style="font-size:12px;fill:var(--text-secondary)">With accumulator</text>
+<text id="scl" x="520" y="30" text-anchor="end" style="font-size:11px;fill:var(--text-muted)"></text>
 <g id="pj"></g>
 <g id="mk"></g>
 <g id="acc"></g>
 </svg>
-<div class="rw"><label for="ps" style="font-size:14px;color:var(--text-secondary);min-width:150px">Accumulator position</label><input type="range" id="ps" min="5" max="750" step="5" value="750" style="flex:1"/><span id="psv" style="font-size:14px;font-weight:500;min-width:60px">750 m</span></div>
+<div class="rw"><label for="ps" style="font-size:14px;color:var(--text-secondary);min-width:150px">Accumulator position</label><input type="range" id="ps" min="5" max="750" step="5" value="750" style="flex:1"/><input type="number" id="psn" min="5" max="750" step="5" value="750" aria-label="Accumulator position in metres" style="width:72px;font:inherit;font-size:14px;padding:3px 6px;border:1px solid var(--border-strong);border-radius:6px;background:var(--surface-2);color:var(--text-primary)"/><span style="font-size:14px;color:var(--text-secondary)">m</span></div>
 <p style="font-size:13px;color:var(--text-secondary);margin:.3rem 0 0">Each gauge bar spans the full swing at the valve, 2|h|, so h<sub>r</sub> = 2|h|/H<sub>o</sub>. The same h<sub>r</sub> is the marker height in the chart below.</p>
 <svg viewBox="0 0 680 210" width="100%" style="display:block;margin-top:.8rem"><g id="fr"></g></svg>
-<input type="range" class="ax" id="fq" min="0.02" max="1.5" step="0.005" value="1" aria-label="Forcing frequency"/>
+<input type="range" class="ax" id="fq" min="0.02" max="1.5" step="0.001" value="1" aria-label="Forcing frequency"/>
+<div class="rw" style="margin-top:.6rem"><span style="font-size:14px;color:var(--text-secondary);min-width:150px">Forcing frequency</span><span style="font-size:14px;color:var(--text-secondary)">ω<sub>r</sub></span><input type="number" id="wrn" min="0.06" max="4.5" step="0.01" value="3.00" aria-label="Forcing frequency as omega r" class="num"/><span style="font-size:14px;color:var(--text-secondary);margin-left:8px">or</span><input type="number" id="fhn" min="0.02" max="1.5" step="0.001" value="1.000" aria-label="Forcing frequency in hertz" class="num"/><span style="font-size:14px;color:var(--text-secondary)">Hz</span><span style="font-size:12px;color:var(--text-muted)">(ω<sub>r</sub> = f / 0.333 Hz, as in the book)</span></div>
 
 <p class="foot">Model: field matrices for each pipe (Eq. 8-37), dead-end branch point matrix (Eq. 8-87), oscillating valve to atmosphere (H<sub>o</sub> = 100 m, k = 0.2), accumulator point matrix with C<sub>s</sub> = ρgV/p at 10.8 bar abs, isothermal gas, no friction. The inlet orifice is a linear resistance of 50 s/m²; a real orifice is nonlinear, so use it for the trend only. Results checked against the book and against a separate method of characteristics model.</p>
 </div>
@@ -75,7 +78,7 @@ function solve(fr,pos,sample){const w=2*Math.PI*fr,ev=events(w,pos);const U=marc
  const q1=cd(c(-2*Ho*kk/t0),ca(U[1][0],cm(c(-2*Ho/Qo),U[0][0])));const out={hr:2*cabs(cm(U[1][0],q1))/Ho};
  if(sample){let z=[q1,c(0)],xs=[0],hs=[c(0)],xp=0;for(let x=10;x<=750;x+=10){z=march(z,xp,x,w,ev,true);xs.push(x);hs.push(z[1]);xp=x;}out.xs=xs;out.hs=hs;}return out;}
 const FX0=50,FX1=500,CX=ff=>FX0+(ff-0.02)/1.48*(FX1-FX0),CY=h=>165-Math.min(h,0.85)/0.85*135;
-const X0=54,SC=400/750,Y0=115,KS=1.7,PX=x=>X0+x*SC,cl=y=>Math.max(-82,Math.min(82,y));
+const X0=54,SC=400/750,Y0=115,KSMAX=1.7,PX=x=>X0+x*SC,cl=y=>Math.max(-82,Math.min(82,y));
 const GX1=492,GX0=512,GR='#888780',GN='#3B6D11';
 function band(x,a,col,dash){if(a<1.5)return'<line x1="'+(x-6)+'" y1="'+Y0+'" x2="'+(x+6)+'" y2="'+Y0+'" stroke="'+col+'" stroke-width="2"/>';
  return'<line x1="'+x+'" y1="'+(Y0-a)+'" x2="'+x+'" y2="'+(Y0+a)+'" stroke="'+col+'" stroke-width="2"'+(dash?' stroke-dasharray="4 3"':'')+'/><line x1="'+(x-6)+'" y1="'+(Y0-a)+'" x2="'+(x+6)+'" y2="'+(Y0-a)+'" stroke="'+col+'" stroke-width="2"/><line x1="'+(x-6)+'" y1="'+(Y0+a)+'" x2="'+(x+6)+'" y2="'+(Y0+a)+'" stroke="'+col+'" stroke-width="2"/>';}
@@ -88,9 +91,12 @@ function curve(pos){const N=260,st=1.48/N,pts=[];for(let i=0;i<=N;i++){const ff=
   const fp=(a+b)/2;extra.push([fp,solve(fp,pos).hr]);
   for(const d of [1e-4,3e-4,1e-3,2e-3,4e-3])for(const sg of [-1,1]){const ff=fp+sg*d;if(ff>pts[i-1][0]&&ff<pts[i+1][0])extra.push([ff,solve(ff,pos).hr]);}}}
  return pts.concat(extra).sort((u,v)=>u[0]-v[0]);}
-let S0,S1;
+let S0,S1,KS=1.7;
 function upd(){S0=solve(f,null,true);S1=solve(f,xa,true);
- document.getElementById('psv').textContent=Math.round(xa)+' m';
+ if(document.activeElement!==psn)psn.value=Math.round(xa);
+ if(document.activeElement!==wrn)wrn.value=(f*3).toFixed(2);if(document.activeElement!==fhn)fhn.value=f.toFixed(3);
+ let amax=0;S0.hs.concat(S1.hs).forEach(h=>{amax=Math.max(amax,cabs(h));});KS=Math.min(KSMAX,78/Math.max(amax,1e-9));
+ document.getElementById('scl').textContent=KS<KSMAX-1e-9?'Wave drawn at '+Math.round(KS/KSMAX*100)+'% scale to fit. The h_r values are not affected.':'';
  const n=S0.xs.length-1,a0=cl(KS*cabs(S0.hs[n])),a1=cl(KS*cabs(S1.hs[n]));
  const h0='hr = '+S0.hr.toFixed(3),h1='hr = '+S1.hr.toFixed(3);
  let [l0,l1]=sep(Y0-a0,Y0-a1,30,200);
@@ -109,6 +115,11 @@ function upd(){S0=solve(f,null,true);S1=solve(f,xa,true);
 function setV(v){V=v;document.getElementById('v05').classList.toggle('on',v===0.5);document.getElementById('v2').classList.toggle('on',v===2);upd();}
 document.getElementById('fq').addEventListener('input',e=>{f=+e.target.value;upd();});
 document.getElementById('ps').addEventListener('input',e=>{xa=+e.target.value;upd();});
+const psn=document.getElementById('psn'),wrn=document.getElementById('wrn'),fhn=document.getElementById('fhn');
+const clampv=(v,a,b)=>Math.max(a,Math.min(b,v));
+psn.addEventListener('change',e=>{const v=+e.target.value;if(!isFinite(v))return;xa=clampv(v,0,750);document.getElementById('ps').value=xa;psn.value=xa;upd();});
+wrn.addEventListener('change',e=>{const v=+e.target.value;if(!isFinite(v))return;f=clampv(v/3,0.02,1.5);document.getElementById('fq').value=f;upd();});
+fhn.addEventListener('change',e=>{const v=+e.target.value;if(!isFinite(v))return;f=clampv(v,0.02,1.5);document.getElementById('fq').value=f;upd();});
 document.getElementById('damp').addEventListener('change',e=>{R=e.target.checked?50:0;upd();});
 const W=document.getElementById('wave'),A=document.getElementById('acc'),PJ=document.getElementById('pj');
 function frame(t){if(!S0){requestAnimationFrame(frame);return;}const ph=t/1000*2*Math.PI*0.6,e=c(Math.cos(ph),Math.sin(ph));
