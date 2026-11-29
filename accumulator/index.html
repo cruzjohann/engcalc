@@ -82,6 +82,12 @@ function band(x,a,col,dash){if(a<1.5)return'<line x1="'+(x-6)+'" y1="'+Y0+'" x2=
 function cap(x,yb,yt,col,dash,w){return'<line x1="'+x+'" y1="'+yb+'" x2="'+x+'" y2="'+yt+'" stroke="'+col+'" stroke-width="2"'+(dash?' stroke-dasharray="4 3"':'')+'/><line x1="'+(x-w)+'" y1="'+yt+'" x2="'+(x+w)+'" y2="'+yt+'" stroke="'+col+'" stroke-width="2"/>';}
 function sep(ya,yb,lo,hi){let a=ya,b=yb;if(Math.abs(a-b)<34){const m=(a+b)/2;if(a<=b){a=m-17;b=m+17;}else{a=m+17;b=m-17;}}a=Math.max(lo,Math.min(hi,a));b=Math.max(lo,Math.min(hi,b));if(Math.abs(a-b)<34){if(a<b)b=a+34;else a=b+34;}return[a,b];}
 function lab(lx,ly,l1,l2,col,px,py){return'<polyline points="'+px+','+py+' '+(lx-8)+','+py+' '+(lx-2)+','+ly+'" fill="none" stroke="'+col+'" stroke-width="1" stroke-dasharray="2 2"/><circle cx="'+px+'" cy="'+py+'" r="2.5" fill="'+col+'"/><text x="'+lx+'" y="'+(ly-2)+'" style="font-size:12px;font-weight:500;fill:'+col+'">'+l1+'</text><text x="'+lx+'" y="'+(ly+12)+'" style="font-size:11px;fill:'+col+'">'+l2+'</text>';}
+function curve(pos){const N=260,st=1.48/N,pts=[];for(let i=0;i<=N;i++){const ff=0.02+i*st;pts.push([ff,solve(ff,pos).hr]);}
+ const extra=[];for(let i=1;i<N;i++){if(pts[i][1]>=pts[i-1][1]&&pts[i][1]>=pts[i+1][1]){let a=pts[i-1][0],b=pts[i+1][0];
+  for(let k=0;k<60;k++){const m1=a+(b-a)/3,m2=b-(b-a)/3;if(solve(m1,pos).hr<solve(m2,pos).hr)a=m1;else b=m2;}
+  const fp=(a+b)/2;extra.push([fp,solve(fp,pos).hr]);
+  for(const d of [1e-4,3e-4,1e-3,2e-3,4e-3])for(const sg of [-1,1]){const ff=fp+sg*d;if(ff>pts[i-1][0]&&ff<pts[i+1][0])extra.push([ff,solve(ff,pos).hr]);}}}
+ return pts.concat(extra).sort((u,v)=>u[0]-v[0]);}
 let S0,S1;
 function upd(){S0=solve(f,null,true);S1=solve(f,xa,true);
  document.getElementById('psv').textContent=Math.round(xa)+' m';
@@ -89,7 +95,7 @@ function upd(){S0=solve(f,null,true);S1=solve(f,xa,true);
  const h0='hr = '+S0.hr.toFixed(3),h1='hr = '+S1.hr.toFixed(3);
  let [l0,l1]=sep(Y0-a0,Y0-a1,30,200);
  document.getElementById('mk').innerHTML=band(GX0,a0,GR,true)+band(GX1,a1,GN,false)+lab(540,l0,h0,'no vessel',GR,GX0+6,Y0-a0)+lab(540,l1,h1,'with vessel',GN,GX1+6,Y0-a1);
- let p0='',p1='';for(let i=0;i<=260;i++){const ff=0.02+i*1.48/260,a=solve(ff,null).hr,b=solve(ff,xa).hr;p0+=(i?'L':'M')+CX(ff).toFixed(1)+' '+CY(a).toFixed(1);p1+=(i?'L':'M')+CX(ff).toFixed(1)+' '+CY(b).toFixed(1);}
+ const p0=curve(null).map((q,i)=>(i?'L':'M')+CX(q[0]).toFixed(1)+' '+CY(q[1]).toFixed(1)).join(''),p1=curve(xa).map((q,i)=>(i?'L':'M')+CX(q[0]).toFixed(1)+' '+CY(q[1]).toFixed(1)).join('');
  let s='<text x="50" y="12" style="font-size:12px;fill:var(--text-secondary)">Frequency response at the valve, forcing at '+f.toFixed(3)+' Hz. Drag the slider under the axis.</text><line x1="'+FX0+'" y1="165" x2="'+FX1+'" y2="165" stroke="var(--border-strong)"/><line x1="'+FX0+'" y1="30" x2="'+FX0+'" y2="165" stroke="var(--border-strong)"/>';
  [0.25,0.5,0.75,1,1.25,1.5].forEach(t=>{s+='<text x="'+CX(t)+'" y="179" text-anchor="middle" style="font-size:11px;fill:var(--text-secondary)">'+t+'</text>';});
  [1,2,3,4].forEach(t=>{s+='<text x="'+CX(t/3)+'" y="193" text-anchor="middle" style="font-size:11px;fill:var(--text-muted)">'+t+'</text>';});
