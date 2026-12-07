@@ -229,13 +229,14 @@ Same S, turbine / expander (P2 &lt; P1): h2 = h1 − ηs · (h1 − h2s)
 Same H, valve / choke:                h2 = h1   (Joule–Thomson)
 Same P, heater / cooler:              outlet from T or Q at P1;  q = h2 − h1
 Same T:                               outlet from T1 at the new P
-Superheat / subcool:                  ΔTsat = T − Tsat(P)</div>
+Superheat:                            ΔTsat = T − Tdew(P)     (dew point)
+Subcooling:                           ΔTsat = T − Tbubble(P)  (bubble point)</div>
         <ul>
           <li>Phase comes from CoolProp's phase result for every flash type. Below the critical pressure the tool also gives Tsat and the superheat (+) or subcooling (−).</li>
           <li>Cp, Cv, γ, Z, viscosity, conductivity and speed of sound are not defined inside the two-phase region and are shown as “—”. Surface tension is defined only in the two-phase region.</li>
           <li>Water boils at 99.974 °C at 101.325 kPa on the current temperature scale (ITS-90, IAPWS-95), not exactly 100 °C.</li>
           <li>Pure and pseudo-pure fluids only. Natural gas is represented by pure methane; real gas compositions shift the phase envelope.</li>
-          <li>Air and refrigerant blends (R404A, R407C, R410A, R507A) are pseudo-pure in CoolProp: one saturation line, no temperature glide.</li>
+          <li>Air and refrigerant blends (R404A, R407C, R410A, R507A) are pseudo-pure in CoolProp, with separate bubble and dew lines. Their temperature glide is shown; superheat is measured from the dew point and subcooling from the bubble point. Composition shifts during phase change are not modelled.</li>
           <li>No hydrate, wax or solid checks. Temperatures below the melting line are rejected.</li>
           <li>Enthalpy and entropy use CoolProp's reference state for each fluid. Compare differences (Δh, Δs) with other software, not absolute values.</li>
           <li>Machines are adiabatic and modelled by isentropic efficiency only.</li>
@@ -411,10 +412,10 @@ function renderCurrent() {
   h += '<div class="tiles">' + tile('Temperature T', 'T', p.T) + tile('Pressure P', 'P', p.P) + tile('Density D', 'D', p.D) +
     tile('Enthalpy H', 'H', p.H) + tile('Entropy S', 'S', p.S) +
     (two ? tile('Vapour quality Q', 'Q', p.Q, fmtNum(p.Q, 4))
-         : Number.isFinite(p.margin) ? `<div class="tile"><div class="k">${p.margin >= 0 ? 'Superheat' : 'Subcooling'} vs Tsat</div><div class="v">${fmtNum(Math.abs(toDisp('dT', p.margin)))}</div><div class="u">${unitLabel('dT')} · Tsat ${withU('T', p.Tsat)}</div></div>`
+         : Number.isFinite(p.margin) ? `<div class="tile"><div class="k">${p.margin >= 0 ? 'Superheat' : 'Subcooling'} vs ${Math.abs(p.glide) > 0.01 ? (p.margin >= 0 ? 'dew point' : 'bubble point') : 'Tsat'}</div><div class="v">${fmtNum(Math.abs(toDisp('dT', p.margin)))}</div><div class="u">${unitLabel('dT')} · Tsat ${withU('T', p.Tsat)}</div></div>`
          : `<div class="tile"><div class="k">Compressibility Z</div><div class="v">${fmtNum(p.Z, 4)}</div><div class="u">above critical pressure</div></div>`) + '</div>';
   const rows = [
-    ['Internal energy U', 'U', p.U], ['Saturation T at P', 'T', p.Tsat], ['Cp', 'Cp', p.Cp], ['Cv', 'Cp', p.Cv], ['γ = Cp/Cv', 'gamma', p.gamma],
+    ['Internal energy U', 'U', p.U], ...(Math.abs(p.glide) > 0.01 ? [['Bubble point at P', 'T', p.Tbub], ['Dew point at P', 'T', p.Tdew]] : [['Saturation T at P', 'T', p.Tsat]]), ['Cp', 'Cp', p.Cp], ['Cv', 'Cp', p.Cv], ['γ = Cp/Cv', 'gamma', p.gamma],
     ['Compressibility Z', 'Z', p.Z], ['Viscosity μ', 'mu', p.mu], ['Conductivity k', 'k', p.k], ['Speed of sound', 'a', p.a], ['Surface tension σ', 'sigma', p.sigma],
   ];
   const keyOf = { 'Cp': 'Cp', 'Cv': 'Cv', 'γ = Cp/Cv': 'gamma', 'Compressibility Z': 'Z', 'Viscosity μ': 'mu', 'Conductivity k': 'k', 'Speed of sound': 'a' };
@@ -422,7 +423,7 @@ function renderCurrent() {
     let txt, note = '';
     if (two && TWO_UNDEF.has(keyOf[k])) { txt = '—'; note = 'not defined in two-phase'; }
     else if (k.startsWith('Surface') && !two) { txt = '—'; note = 'two-phase only'; }
-    else if (k.startsWith('Saturation') && !Number.isFinite(v)) { txt = '—'; note = 'above critical pressure'; }
+    else if ((k.startsWith('Saturation') || k.startsWith('Bubble') || k.startsWith('Dew')) && !Number.isFinite(v)) { txt = '—'; note = 'above critical pressure'; }
     else txt = fmtNum(toDisp(q, v));
     return `<tr><td class="k">${k}</td><td class="v">${txt}</td><td class="u">${note || unitLabel(q)}</td></tr>`;
   });
@@ -458,7 +459,7 @@ function renderStepForm() {
     if ($('sEta')) stepVals.eta = parseFloat($('sEta').value);
     if ($('sT2')) stepVals.T2 = fromDisp('T', parseFloat($('sT2').value));
     if ($('sQ2')) stepVals.Q2 = parseFloat($('sQ2').value);
-    const kt = kindText(); $('sKind').textContent = kt; $('sKind').style.color = kt.startsWith('Same pressure') ? 'var(--warn)' : '';
+    const kt = kindText(); $('sKind').textContent = kt; $('sKind').style.color = (kt.startsWith('Same pressure') || kt.startsWith('Note:')) ? 'var(--warn)' : '';
   };
   f.querySelectorAll('input').forEach(i => { i.addEventListener('input', upd); i.addEventListener('keydown', e => { if (e.key === 'Enter') runStep(); }); });
   if ($('sMode')) $('sMode').onchange = () => { stepVals.mode = $('sMode').value; renderStepForm(); };
@@ -475,7 +476,12 @@ function kindText() {
     const what = P2 > P1 ? 'Compression (compressor or pump)' : 'Expansion (turbine or expander)';
     return `${what}, pressure ratio ${fmtNum(P2 / P1, 4)}${eta === 1 ? ', ideal (isentropic)' : ''}.`;
   }
-  if (step === 'H') return Number.isFinite(P2) ? `Isenthalpic pressure ${P2 < P1 ? 'drop' : 'change'} (valve or choke), ΔP = ${fmtNum(dDisp('P', P2 - P1))} ${dUnit('P')}.` : '';
+  if (step === 'H') {
+    if (!Number.isFinite(P2)) return '';
+    if (Math.abs(P2 - P1) <= 1e-9 * P1) return 'Same pressure: enter a different pressure.';
+    if (P2 > P1) return `Note: pressure rises by ${fmtNum(dDisp('P', P2 - P1))} ${dUnit('P')}. This is a constant-enthalpy state, not a valve (a valve only lowers pressure).`;
+    return `Pressure drop of ${fmtNum(dDisp('P', P1 - P2))} ${dUnit('P')} at constant enthalpy (valve or choke).`;
+  }
   if (step === 'P') return `Heat added or removed at P = ${withU('P', P1)}.`;
   if (step === 'T') return `Isothermal at T = ${withU('T', c.props.T)}.`;
   return '';
@@ -499,9 +505,10 @@ function runStep() {
       how = `${comp ? 'Compressor / pump' : 'Turbine / expander'} from #${c.n}: P = ${withU('P', P2)}, ηs = ${eta}` + (eta < 1 ? ` (isentropic outlet T2s = ${withU('T', iso.T)})` : ' (ideal)');
     } else if (step === 'H') {
       if (!Number.isFinite(P2)) return err('Enter the new pressure.');
+      if (Math.abs(P2 - p.P) <= 1e-9 * p.P) return err('The new pressure is the same as the current pressure.');
       out = engine.flashPH(f, P2, p.H, fmtMsg);
-      kind = 'Valve';
-      how = `Valve / choke from #${c.n}: P = ${withU('P', P2)} (same H)`;
+      if (P2 < p.P) { kind = 'Valve'; how = `Valve / choke from #${c.n}: P = ${withU('P', P2)} (same H)`; }
+      else { kind = 'Isenthalpic'; how = `Constant-enthalpy state from #${c.n}: P = ${withU('P', P2)} (pressure rise, so not a valve)`; }
     } else if (step === 'P') {
       if (stepVals.mode === 'T') {
         if (!Number.isFinite(stepVals.T2)) return err('Enter the new temperature.');
@@ -633,7 +640,7 @@ function csv() {
 }
 
 /* ───────── setup ───────── */
-const COMMON = ['Water', 'Methane', 'Ethane', 'Propane', 'n-Butane', 'IsoButane', 'CarbonDioxide', 'Nitrogen', 'Oxygen', 'Air', 'Hydrogen', 'Helium', 'Argon', 'Ammonia', 'R134a', 'R32', 'R410A', 'R1234yf', 'R1234ze(E)', 'R404A', 'R407C'];
+const COMMON = ['Water', 'Methane', 'Ethane', 'n-Propane', 'n-Butane', 'IsoButane', 'CarbonDioxide', 'Nitrogen', 'Oxygen', 'Air', 'Hydrogen', 'Helium', 'Argon', 'Ammonia', 'R134a', 'R32', 'R410A', 'R1234yf', 'R1234ze(E)', 'R404A', 'R407C'];
 function fillSetup() {
   const fl = engine.fluids(), common = COMMON.filter(c => fl.includes(c));
   $('fluid').innerHTML = `<optgroup label="Common">${common.map(f => `<option>${f}</option>`).join('')}</optgroup><optgroup label="All CoolProp fluids">${fl.filter(f => !common.includes(f)).map(f => `<option>${f}</option>`).join('')}</optgroup>`;
@@ -644,7 +651,9 @@ function syncSetup() {
   for (const q of ['T', 'P', 'H', 'S', 'D', 'mu']) $('u_' + q).value = units[q];
   const inf = engine.info(fluid);
   $('fluidInfo').textContent = Number.isFinite(inf.Tc) ? `Tc ${withU('T', inf.Tc)} · Pc ${withU('P', inf.Pc)} · M ${fmtNum(inf.M * 1000, 4)} kg/kmol` : '';
-  $('fluidNote').textContent = inf.pure ? '' : 'Pseudo-pure: one saturation line, no temperature glide.';
+  let glideTxt = '';
+  if (!inf.pure) { const g = engine.Tdew(fluid, ATM) - engine.Tbubble(fluid, ATM); if (Number.isFinite(g)) glideTxt = ` Glide at 1 atm: ${fmtNum(toDisp('dT', g), 3)} ${unitLabel('dT')}.`; }
+  $('fluidNote').textContent = inf.pure ? '' : `Blend (pseudo-pure): bubble and dew points differ.${glideTxt} Superheat is measured from the dew point, subcooling from the bubble point.`;
 }
 function renderAll() { syncSetup(); renderPairSeg(); renderInputs(); renderCurrent(); renderHistory(); renderCompare(); }
 function save() { try { localStorage.setItem('engcalc-flash-v2', JSON.stringify({ fluid, units, preset })); } catch (e) {} }

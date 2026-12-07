@@ -83,12 +83,16 @@ export class Engine {
   }
 
   // Saturation temperature at pressure P (NaN if not below the critical pressure)
-  Tsat(fluid, P) {
+  // Saturation temperature at pressure P: Q = 0 bubble point, Q = 1 dew point.
+  // The two differ for blends with temperature glide (R407C, R404A, Air, ...); for pure fluids they are equal.
+  Tsat(fluid, P, Q = 0) {
     const c = this._states(fluid);
     if (!(P > 0) || !(P < c.Pc)) return NaN;
-    try { c.side.update(this.ip.PQ_INPUTS, P, 0); return c.side.T(); }
-    catch (e) { return NaN; }
+    try { c.side.update(this.ip.PQ_INPUTS, P, Q); return c.side.T(); }
+    catch (e) { this._resetSide(fluid); return NaN; }
   }
+  Tbubble(fluid, P) { return this.Tsat(fluid, P, 0); }
+  Tdew(fluid, P) { return this.Tsat(fluid, P, 1); }
 
   Psat(fluid, T) {
     const c = this._states(fluid);
@@ -124,7 +128,8 @@ export class Engine {
     let call;
     switch (pair) {
       case 'TP': {
-        const Ts = this.Tsat(fluid, b);
+        const Tb = this.Tbubble(fluid, b), Td = this.Tdew(fluid, b);
+        const Ts = Math.abs(a - Tb) <= Math.abs(a - Td) ? Tb : Td;
         if (Number.isFinite(Ts) && Math.abs(a - Ts) < Math.max(1e-6 * Ts, 1e-4)) {
           throw new FlashError(`T and P are on the saturation line (Tsat at this pressure is ${fmt('T', Ts)}). T and P alone do not fix a two-phase state. Use P – Q or T – Q, or move T slightly off saturation.`);
         }
@@ -145,7 +150,8 @@ export class Engine {
         if (a >= c.Pc) throw new FlashError(`Pressure ${fmt('P', a)} is at or above the critical pressure (${fmt('P', c.Pc)}), so there is no saturation temperature to measure superheat or subcooling from.`);
         if (!Number.isFinite(b)) throw new FlashError('ΔT is missing or not a number.');
         if (b === 0) throw new FlashError('ΔT = 0 is exactly on the saturation line, so the state is not fixed. Use P – Q with Q = 0 (saturated liquid) or Q = 1 (saturated vapour).');
-        const Ts = this.Tsat(fluid, a);
+        // superheat is measured from the dew point, subcooling from the bubble point
+        const Ts = b > 0 ? this.Tdew(fluid, a) : this.Tbubble(fluid, a);
         if (!Number.isFinite(Ts)) throw new FlashError('Could not find the saturation temperature at this pressure.');
         this._check(fluid, 'T', Ts + b, fmt);
         call = [ip.PT_INPUTS, a, Ts + b]; break;
@@ -203,7 +209,12 @@ export class Engine {
       sigma: two ? g(() => s.surface_tension()) : NaN,
     };
     p.gamma = p.Cp / p.Cv;
-    p.Tsat = this.Tsat(fluid, P);
+    p.Tbub = this.Tbubble(fluid, P);
+    p.Tdew = this.Tdew(fluid, P);
+    p.glide = p.Tdew - p.Tbub;
+    // reference line for superheat or subcooling: dew point above it, bubble point below it
+    const vapourSide = Number.isFinite(p.Tdew) && (ph === 5 || ph === 2 || (ph !== 0 && ph !== 3 && T >= p.Tdew));
+    p.Tsat = two ? p.Tbub : (vapourSide ? p.Tdew : p.Tbub);
     p.margin = two ? 0 : (Number.isFinite(p.Tsat) ? T - p.Tsat : NaN);
     // Refine single-phase names below the critical pressure
     p.phaseName = PHASE_NAMES[ph] || 'Unknown';
