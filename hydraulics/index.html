@@ -684,7 +684,8 @@ function solve(model, set){
         else if(!(Cvr>0)) add('w',n.id,'Enter the rated Cv to see what the line does with the valve wide open.'); }
       if(Qa>0 && dP>0 && rr.Pin!=null){ const FL=+p.FL>0?+p.FL:0.9, P1=rr.Pin+Patm, FF=0.96-0.28*Math.sqrt(Math.max(0,pv)/PC_WATER);
         rr.dPchoked = FL*FL*(P1-FF*pv); rr.FL=FL;
-        if(rr.Pout+Patm < pv) add('e',n.id,`Flashing: outlet pressure ${fq('Pa',rr.Pout+Patm,1)} is below the vapour pressure ${fq('Pa',pv,2)}.`);
+        const vo=d.v>0?d.v:0, Ps=rr.Pout-e.rho*vo*vo/2000;
+        if(Ps+Patm < pv) add('e',n.id,`Flashing: outlet static pressure ${fq('Pa',Ps+Patm,1)} is below the vapour pressure ${fq('Pa',pv,2)}.`);
         else if(dP >= rr.dPchoked) add('e',n.id,`Choked flow (IEC 60534): ΔP ${fq('dP',dP,1)} is at or above the choked limit ${fq('dP',rr.dPchoked,1)} (F_L ${FL}). The valve will cavitate and the Cv equation no longer holds.`); }
     }
     if(n.type==='pump'){ const p=n.p, H=d.H, Qa=Math.abs(q);
@@ -698,16 +699,19 @@ function solve(model, set){
         if(rr.pctRated<70 || rr.pctRated>120) add('w',n.id,`The pump runs at ${rr.pctRated.toFixed(0)}% of rated flow, outside 70–120%.`); }
       if(p.hMode==='curve'){ const qp=q/s; if(qp>+p.Qx) add('w',n.id,`The pump is past the runout flow on its curve (${fq('Q',qp,1)} > ${fq('Q',+p.Qx,1)} at rated speed); the curve is being extrapolated.`);
         if(H<=0) add('e',n.id,'The pump curve gives no head at this flow. The pump is past the end of its curve.'); }
-      const vh = d.v>0 ? d.v*d.v/(2*G) : 0;
-      rr.NPSHa = (rr.Pin + Patm - pv)*1000/(e.rho*G) + vh;
+      // Node pressures come from an energy balance with no kinetic-energy term, so they are total pressures
+      // (static + velocity pressure). NPSHa is total head above vapour pressure, so no velocity head is added here.
+      rr.NPSHa = (rr.Pin + Patm - pv)*1000/(e.rho*G);
+      rr.PinStatic = rr.Pin - (d.v>0 ? e.rho*d.v*d.v/2000 : 0);
       const nr=parseFloat(p.NPSHr);
       if(isFinite(nr) && nr>0){ rr.NPSHmargin = rr.NPSHa-nr;
         if(rr.NPSHmargin<0) add('e',n.id,`NPSH available ${fq('H',rr.NPSHa,2)} is below NPSH required ${fq('H',nr,2)}. The pump will cavitate.`);
         else if(rr.NPSHmargin<1) add('w',n.id,`NPSH margin is only ${fq('H',rr.NPSHmargin,2)} (available ${fq('H',rr.NPSHa,2)}, required ${fq('H',nr,2)}).`); }
     }
-    if(rr.Pout + Patm < pv) add('e',n.id,`Pressure falls to ${fq('Pa',rr.Pout+Patm,2)}, below the vapour pressure (${fq('Pa',pv,2)}). The liquid will flash here.`);
-    else if(rr.Pout < -90) add('e',n.id,`Pressure falls to ${fq('Pg',rr.Pout,1)}, close to full vacuum.`);
-    else if(rr.Pout < -0.01 && rr.Pin >= -0.01) add('w',n.id,`Pressure drops below atmospheric here (${fq('Pg',rr.Pout,1)}).`);
+    { const Do=e.Dout>0?e.Dout:e.Din, vo = Do>0 ? Math.abs(q)/3600/(Math.PI*Do*Do/4e6) : 0, Ps = rr.Pout - e.rho*vo*vo/2000;
+      if(Ps + Patm < pv) add('e',n.id,`Static pressure falls to ${fq('Pa',Ps+Patm,2)}, below the vapour pressure (${fq('Pa',pv,2)}). The liquid will flash here.`);
+      else if(rr.Pout < -90) add('e',n.id,`Pressure falls to ${fq('Pg',rr.Pout,1)}, close to full vacuum.`);
+      else if(rr.Pout < -0.01 && rr.Pin >= -0.01) add('w',n.id,`Pressure drops below atmospheric here (${fq('Pg',rr.Pout,1)}).`); }
   });
   srcs.forEach((s,i)=>Object.assign(res[s.n.id],{Q:x[iS+i], P:x[s.pn], Pout:x[s.pn], rho:+s.n.p.rho}));
   snks.forEach((s,i)=>{ const rr=Object.assign(res[s.n.id],{Q:x[iW+i], P:x[s.pn], Pin:x[s.pn], rho:fr[s.n.id].rho});
@@ -1358,7 +1362,7 @@ function resultHtml(n){
   if(n.type==='pump'){ P('Head',fu('H',r.H,3)); P('Pressure rise',fu('dP',-r.dPpump,2));
     if(r.pctRated!=null) P('Flow vs rated',`${fmt(r.pctRated,0)} %`);
     P('Hydraulic power',fu('P',r.Phyd,2)); if(r.Pshaft!=null){ P('Shaft power',fu('P',r.Pshaft,2)); P('Motor (API 610 margin)',r.motorEach?`${r.motorEach} kW IEC`+(ul('P')!=='kW'?` (${fu('P',r.motorEach,1)})`:''):'over 2000 kW'); }
-    if(r.NPSHa!=null) P('NPSH available',fu('H',r.NPSHa,2)); if(r.NPSHmargin!=null) P('NPSH margin',fu('H',r.NPSHmargin,2)); }
+    if(r.PinStatic!=null) P('Static pressure at inlet',fu('Pg',r.PinStatic,2)); if(r.NPSHa!=null) P('NPSH available',fu('H',r.NPSHa,2)); if(r.NPSHmargin!=null) P('NPSH margin',fu('H',r.NPSHmargin,2)); }
   if(r.dP!=null){ P('Total ΔP',fu('dP',r.dP,3)); P('Total ΔP as head',fu('H',r.dP*1000/(r.rho*G),3)); }
   if(r.Pin!=null && r.Pout!=null && r.Pin!==r.Pout){ P('Pressure in',fu('Pg',r.Pin,2)); P('Pressure out',fu('Pg',r.Pout,2)); }
   else if(r.P!=null) P('Pressure',fu('Pg',r.P,2));
@@ -1404,7 +1408,7 @@ function settingsPanel(){
     </ol>
     <div class="sect">Method</div>
     <p class="note">Friction: Darcy–Weisbach. Colebrook–White from Re 2100 up, including the transition zone (conservative); 64/Re below Re 1800; straight ramp between 1800 and 2100. Fittings: Hooper 2K, K = K₁/Re + K∞(1 + 1/D[in]). Reducers, orifices: Hooper 1988. Control valve: ΔP[kPa] = SG·(11.56·Q/Cv)², SG = ρ/999 (water at 15 °C). Static: ρ·g·Δz. Head: ΔP/(ρ·g). Network: Newton–Raphson on all pressures and flows together.</p>
-    <p class="note">Pump curve: quadratic through shutoff, rated and runout points; affinity laws for speed. For pumps in parallel, draw each pump as its own block between a Splitter and a Combiner. NPSHa = (P_suction + P_atm − P_v)/(ρg) + v²/2g. Motor: next IEC size above shaft power × 1.25 (≤22 kW), × 1.15 (≤55 kW) or × 1.10, per API 610. Control valve: flow, outlet-pressure and inlet-pressure setpoints each fix one value and Run finds the ΔP and required Cv; choked limit ΔP = F_L²(P₁ − F_F·P_v), IEC 60534.</p>
+    <p class="note">Pump curve: quadratic through shutoff, rated and runout points; affinity laws for speed. For pumps in parallel, draw each pump as its own block between a Splitter and a Combiner. NPSHa = (P_suction + P_atm − P_v)/(ρg). Pressures in this tool are total pressures (static + velocity pressure), because the energy balance has no kinetic-energy term, so the velocity head is already in P_suction; static pressure = P − ρv²/2. Motor: next IEC size above shaft power × 1.25 (≤22 kW), × 1.15 (≤55 kW) or × 1.10, per API 610. Control valve: flow, outlet-pressure and inlet-pressure setpoints each fix one value and Run finds the ΔP and required Cv; choked limit ΔP = F_L²(P₁ − F_F·P_v), IEC 60534.</p>
     <div class="sect">Validation (v1.0, 15 Nov 2026)</div>
     <p class="note">Formulas checked against the open-source <i>fluids</i> library and the published Hooper tables: friction factor, all 30 fitting K values, reducers and expanders, orifices, valve Cv (IEC 60534) and the choked-flow factor. Network results checked against a separately written solver on 6 hand-built networks covering every unit and mode and 588 random networks: flows within 0.000001 m³/h and pressures within 0.0001 kPa. Use is limited to steady, single-phase, incompressible liquid flow.</p>
     <p class="note">Keys: Delete removes the selection, Ctrl+Z undoes, Ctrl+D duplicates, Ctrl+Enter runs.</p>`;
@@ -1712,7 +1716,7 @@ function buildReportParts(o){
 <span>Tool</span><span style="grid-column:2/5">Line Hydraulics Builder v1.0 · cruzjohann.github.io/engcalc/hydraulics</span></div>
 ${body}
 <section class="case meth"><h3>Method and limits</h3>
-<p>Friction: Darcy–Weisbach with Colebrook–White from Re 2100 (including the transition zone, conservative); 64/Re below Re 1800; straight ramp between. Fittings: Hooper 2K. Reducers and orifices: Hooper 1988. Control valves: Cv per IEC 60534 with the choked-flow check. Pump: quadratic curve through three points with affinity laws; NPSH available from suction pressure, vapour pressure and velocity head; motor size per API 610 margins. Network: all pressures and flows solved together by Newton–Raphson. Full equations: Technical Reference, cruzjohann.github.io/engcalc/hydraulics/docs.</p>
+<p>Friction: Darcy–Weisbach with Colebrook–White from Re 2100 (including the transition zone, conservative); 64/Re below Re 1800; straight ramp between. Fittings: Hooper 2K. Reducers and orifices: Hooper 1988. Control valves: Cv per IEC 60534 with the choked-flow check. Pump: quadratic curve through three points with affinity laws; NPSH available from the total suction pressure and vapour pressure; motor size per API 610 margins. Network: all pressures and flows solved together by Newton–Raphson. Full equations: Technical Reference, cruzjohann.github.io/engcalc/hydraulics/docs.</p>
 <p>For steady, single-phase, incompressible liquid flow only. Not for gas, two-phase, slurry or non-Newtonian flow, or for transients such as water hammer. Fitting K values carry an uncertainty of about 10 to 35 %. Provided without warranty: check results independently before using them in design or in issued documents.</p></section>`;
   return {title, pageCss, css, html};
 }
