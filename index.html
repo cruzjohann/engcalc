@@ -192,8 +192,8 @@ function drawSection(r,Lflam,s,ok){
  const dim=(p,q,y,k)=>{const w=q-p,h=Math.min(9,w/2.6);return `<path d="M${p} ${y}H${q}" stroke="${k}" stroke-width="2"/>`+(w>8?`<path d="M${p} ${y}l${h} -4v8zM${q} ${y}l${-h} -4v8z" fill="${k}"/>`:'')};
  g+=dim(a,b,yT,col)+dim(a,c,yB,ink);
  const lab=`${SB('L','flam')} = ${f(Lflam,1)} m`,lab2=`${SB('X','DDT')} = ${f(r.X,1)} m`;
- g+=T(a,yT-16,lab+(nar?'':'<tspan font-weight="400"> flammable zone, 5% to 15% methane</tspan>'),`fill="${col}" font-size="${fs+3}" font-weight="600"`);
- g+=T(a,yB+24,lab2+(nar?'':'<tspan font-weight="400"> run-up distance to detonation</tspan>'),`fill="${ink}" font-size="${fs+3}" font-weight="600"`);
+ g+=T(a,yT-16,lab+(x1-a>440?'<tspan font-weight="400"> flammable zone, 5% to 15% methane</tspan>':x1-a>300?'<tspan font-weight="400"> flammable zone</tspan>':''),`fill="${col}" font-size="${fs+3}" font-weight="600"`);
+ g+=T(a,yB+24,lab2+(x1-a>390?'<tspan font-weight="400"> run-up distance to detonation</tspan>':x1-a>300?'<tspan font-weight="400"> run-up distance</tspan>':''),`fill="${ink}" font-size="${fs+3}" font-weight="600"`);
  if(a-x0>86)g+=T(x0+12,py+ph/2+5,'Gas',`fill="#fff" font-size="${fs+1}" font-weight="500"`);
  if(x1-Math.max(b,a)>60)g+=T(x1-14,py+ph/2+5,'Air',`fill="${ink}" font-size="${fs+1}" font-weight="500" text-anchor="end"`);
  // concentration profile
