@@ -106,7 +106,7 @@ footer nav{display:flex;flex-wrap:wrap;gap:6px 22px}
  <section class="controls" aria-label="Pipeline data">
   <div><label for="dSelect">Pipe diameter</label>
    <select id="dSelect"></select>
-   <div id="customBox" hidden><label for="dCustom" style="margin-top:12px">Inside diameter, inches</label><input type="number" id="dCustom" value="24" min="4" max="60" step="0.25" inputmode="decimal"></div></div>
+   <div id="customBox" hidden><label for="dCustom" style="margin-top:12px">Inside diameter, inches</label><input type="number" id="dCustom" value="24" min="6" max="48" step="0.25" inputmode="decimal"></div></div>
   <div class="wide"><label for="lpipe">Segment length, m</label>
    <div class="len"><input type="number" id="lpipe" value="5000" min="1" step="100" inputmode="numeric"><input type="range" id="lrange" min="100" max="20000" step="100" value="5000" aria-label="Segment length slider"></div></div>
   <div><label for="br">Blockage ratio</label><input type="number" id="br" value="0" min="0" max="0.9" step="0.01" inputmode="decimal"><p class="hint">0 is a smooth pipe</p></div>
@@ -230,8 +230,8 @@ function table(D,BR){$('tbody').innerHTML=SIZES.map(d=>{const r=calc(d,BR);retur
 function run(){
  const cs=$('dSelect').value==='custom';$('customBox').hidden=!cs;
  const D=cs?parseFloat($('dCustom').value):+$('dSelect').value,L=parseFloat($('lpipe').value),BR=parseFloat($('br').value);
- const v=$('verdict'),bad=!(D>=4&&D<=60)?'Enter a diameter from 4 to 60 inches.':!(L>0)?'Enter a segment length above 0 m.':!(BR>=0&&BR<1)?'Enter a blockage ratio from 0 to 0.99.':'';
- if(bad){v.className='verdict';$('vTitle').textContent=bad;$('vText').textContent='The drawing shows the last valid input.';return}
+ const v=$('verdict'),bad=isNaN(D)?'Enter a diameter from 6 to 48 inches.':!(D>=6&&D<=48)?'Outside the method\'s range':!(L>0)?'Enter a segment length above 0 m.':!(BR>=0&&BR<1)?'Enter a blockage ratio from 0 to 0.99.':'';
+ if(bad){v.className='verdict';$('vTitle').textContent=bad;$('vText').textContent=(D<6||D>48?'This check covers pipe from 6 to 48 inches. ':'')+'The drawing and results below are for the last valid input.';$('vLimit').textContent='–';$('vLimitFt').textContent='';return}
  const r=calc(D,BR),t=L/r.Vs,s=Math.sqrt(DEF*r.De*t),Lf=AEFF*s,edge=Math.abs(Lf/r.X-1)<.001,ok=Lf<r.X&&!edge;
  v.className='verdict '+(ok?'ok':'no');
  $('vTitle').textContent=ok?'Direct purge is within the limit':'Nitrogen slug required';
