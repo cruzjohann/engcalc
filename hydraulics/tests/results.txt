@@ -1,0 +1,116 @@
+Line Hydraulics Builder v1.1, 24 December 2026
+
+== python3 check_formulas.py
+PASS  Colebrook-White friction factor, Re 2140 to 1e8: 300 points, largest difference 6.5e-14
+PASS  Laminar friction factor 64/Re: 3 points, largest difference 0.0e+00
+INFO  29 of 30 fitting coefficient pairs also appear in the table in fluids; the others: [('b180_thr', 1000, 0.6)]
+PASS  Hooper 2K fitting loss: 150 points, largest difference 0.0e+00
+PASS  Hooper reducers and expanders: 393 points, largest difference 8.9e-15
+PASS  Control valve coefficient, choked and not (IEC 60534): 200 points, largest difference 5.2e-05
+INFO  66 of 200 of those valves were choked. fluids uses rounded constants, which explains the 0.01% differences.
+PASS  Water density against CoolProp, 1 to 96 C: 20 points, largest difference 1.6e-05
+PASS  Water viscosity against CoolProp: 20 points, largest difference 1.2e-04
+PASS  Water vapour pressure against CoolProp: 20 points, largest difference 3.8e-04
+PASS  Pump curve through its three points: 600 points, largest difference 6.2e-15
+PASS  Pump curve never above shutoff head: 7800 points, 0 above
+
+ALL PASS
+
+== python3 check_features.py
+PASS  High point pressure   app -47.731, hand -47.731
+PASS    and vacuum warning
+PASS  High point below vapour pressure is an error
+PASS    no distance: full loss taken   app -124.847, hand -124.847
+PASS  High point below the ends is refused
+PASS  Orifice jet pressure (Bernoulli)   app 544.966, hand 544.966
+PASS  Orifice cavitation is reported   Cavitation: the pressure in the orifice jet falls to the vapour pressu
+PASS  Choked valve flow, fixed coefficient   app 35.7688, hand 35.7688
+PASS    and it is reported as choked
+PASS    lower outlet pressure adds no flow   app 35.7688, hand 35.7688
+PASS  Highest pressure with the line blocked   app 585.7, hand 585.7
+PASS    rating 600 kPa: warning only
+PASS    rating 550 kPa: blocked-line warning
+PASS    rating 60 kPa: operating-pressure error
+PASS    fixed-head pump: asks for the shutoff head
+PASS  Efficiency at the operating flow   app 28.846, hand 28.846
+PASS  NPSH required at the operating flow   app 5.55856, hand 5.55856
+PASS  Operating head on H = H0 - A*Q^n   app 13.6462, hand 13.6462
+PASS  Shaft power   app 7.8767, hand 7.8767
+PASS  System curve at 5 m3/h   app 13.2424, hand 13.2424
+PASS  System curve at 20 m3/h   app 14.7801, hand 14.7801
+PASS  System curve at 35 m3/h   app 17.8463, hand 17.8463
+PASS  System curve at 50 m3/h   app 22.3944, hand 22.3944
+PASS  Point in a pipe: arrival pressure (static to static)   app 188.779, hand 188.779
+PASS  Tank to a point in a pipe: velocity head and entrance loss   app 187.935, hand 187.935
+PASS  Erosional velocity share   app 228.998, hand 228.998
+PASS    and the warning
+PASS    one Source takes backflow: only the other fluid goes on
+PASS  Two Sources with different fluids converge   Solved in 15 iterations
+PASS    mixed density   app 953.226, hand 953.226
+PASS  Standby pump stopped: all flow through the other
+PASS  Both running: equal flows, more in total   65.5 then 109.0 m3/h
+PASS  Both stopped: no flow, solved without an error
+PASS  Fixed flow into a closed line is refused
+PASS  Pump against a closed line is reported
+PASS    with its shutoff pressure   app 575.908, hand 575.908
+PASS  28 bad inputs refused, each naming the field
+PASS  Length 0 with fittings is allowed
+
+ALL PASS
+
+== python3 check_networks.py 1000 21
+app version 1.1: 1000 networks, 15967 units, 360 with closed lines or stopped pumps
+compared 10986 flows and 21972 pressures in 992 networks, 448 s
+largest difference: 3.3e-06 m3/h, 1.8e-04 kPa
+marked by the app as having no single steady answer: 1
+not compared, the independent solver did not converge to 1e-5: 7
+ALL PASS
+
+== python3 check_ui.py
+PASS  starts with an empty diagram
+PASS  version shown
+PASS  six clicks build a connected line
+PASS  entrance reminder with a fix button
+PASS  the button adds the entrance loss
+PASS  typing 60 °C changes the water properties   983.2
+PASS  130 °C water is refused
+PASS  typing a density makes the fluid custom
+PASS  a blank flow is asked for
+PASS  and solves again
+PASS  undo and redo
+PASS  example, design case, equals v1.0   10.3033
+PASS  Fit shows every unit at 1280 x 680
+PASS  closing Line to B stops its flow   Solved in 3 iterations
+PASS  it stays open in the other case
+PASS  and closed in this one
+PASS  case comparison
+PASS  system curve drawn
+PASS  system curve meets the pump curve at the operating point
+PASS  Ctrl+A selects all
+PASS  copy and paste keeps the connections   28
+PASS  no two units share a name
+PASS  Delete removes the group
+PASS  undo brings the group back
+PASS  undo the paste
+PASS  box select   15
+PASS  dragging one moves all by the same step   {(110, 150)}
+PASS  one ID for all segments
+PASS  Save downloads a .json file   My-line-test-1.json
+PASS  cleared
+PASS  Open loads the same diagram
+PASS  a wrong file is refused with a message
+PASS  text in a file cannot run as code
+PASS  a v1.0 diagram opens, solves and shows the notice
+PASS  the change log opens
+PASS  unit changes leave the results alone
+PASS  ML/d and Kv   ['2.40000 ML/d', 'Kv 10.0000']
+PASS  report has revision, sign-off and assumptions
+PASS  export text
+PASS  .csv download
+PASS  700 random actions, no script errors   []
+PASS  phone: page is no wider than the screen   390
+PASS  phone: unit list is one row   48
+PASS  phone: Fit shows every unit
+PASS  phone: pinch zooms   2.0
+PASS  phone: no script errors   []
+ALL PASS

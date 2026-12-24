@@ -231,19 +231,53 @@ table.mini tbody tr{cursor:default}
 #rep .rtool{position:sticky;top:0;z-index:2;display:flex;gap:10px;align-items:center;padding:10px 16px;background:var(--surface);border-bottom:1px solid var(--line);font-size:13px}
 #rep .rtip{color:var(--muted);font-size:12px}
 .about .docs{margin-top:8px;font-style:normal} .about .docs a{color:var(--accent);font-weight:600}
+/* v1.1 */
+#rep:focus,#rep:focus-visible{outline:none}
+.app{grid-template-columns:minmax(0,1fr)}
+.lnk{border:none;background:none;padding:0;color:var(--accent);font-weight:600;text-decoration:underline;font-size:inherit}
+.zoombar .btn.on{background:var(--accent);border-color:var(--accent);color:#fff}
+#selbox{fill:var(--accent);fill-opacity:.1;stroke:var(--accent);stroke-width:1.5;stroke-dasharray:5 3;vector-effect:non-scaling-stroke}
+.node.shut .nbody{stroke-dasharray:5 4} .node.shut .nres,.node.dead .nres{fill:var(--muted)}
+.link.off path.vis{stroke-dasharray:3 5}
+.cplot .opl{paint-order:stroke;stroke:var(--surface);stroke-width:3px}
+.cplot .sys{stroke:var(--accent);fill:none;stroke-width:1.6}
+.msg.n{background:var(--bg);color:var(--muted);border:1px solid var(--line)}
+details.adv{margin:14px 0 4px;border-top:1px solid var(--line);padding-top:10px} details.adv summary{cursor:pointer;font-size:12.5px;color:var(--accent);font-weight:500;margin-bottom:6px}
+.notice{position:absolute;left:10px;top:10px;max-width:min(640px,calc(100% - 240px));display:none;gap:10px;align-items:center;flex-wrap:wrap;background:var(--warn-soft);color:var(--warn);border-radius:8px;padding:6px 10px;font-size:12.5px} .notice.on{display:flex}
+.toast{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);max-width:calc(100% - 24px);background:var(--ink);color:var(--surface);border-radius:8px;padding:7px 14px;font-size:13px;opacity:0;pointer-events:none;transition:opacity .15s} .toast.on{opacity:1}
+.log h2{font-size:15px;margin:4px 0 0} .log h2 small{font-weight:400;color:var(--muted);font-size:12.5px} .log h3{font-size:12.5px;margin:10px 0 2px} .log ul{margin:0;padding-left:18px;font-size:13px} .log li{margin:3px 0}
+.mb .fld input[type=text]{font-family:var(--font-body)}
+@media (max-width: 980px){
+  .main,.center{min-width:0} .main>*{min-width:0}
+  .palette{flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;padding:6px 8px;gap:4px;align-items:center;-webkit-overflow-scrolling:touch}
+  .palette h2{display:none} .pitem{flex:none;border-color:var(--line);touch-action:pan-x;white-space:nowrap;padding:7px 9px}
+  .tabs{overflow-x:auto} .tab{white-space:nowrap;flex:none}
+}
+@media (max-width: 640px){
+  header{padding:8px 10px;gap:6px} header .sub{display:none} .app>header .tb{margin-left:0;width:100%;flex-wrap:nowrap;overflow-x:auto;padding-bottom:2px} .app>header .btn{flex:none;padding:7px 10px}
+  .runbar{padding:6px 10px;gap:6px} .runbar select{max-width:none;flex:1;min-width:0} .runbar .sep{display:none} .status{margin-left:0;width:100%;border-radius:8px}
+  .canvas-wrap{height:56vh;min-height:320px} .zoombar .btn{padding:7px 12px}
+  .panel{padding:12px 12px 40px} .fld input,.fld select,.frow input,.ctab input,.runbar select{font-size:16px;padding:6px 8px}
+  .notice{top:auto;bottom:10px;max-width:calc(100% - 20px)}
+  .modal{padding:8px} .mbox{max-height:94%} .fld.wide{grid-template-columns:1fr 1.2fr}
+  #rep .rtool{flex-wrap:wrap}
+}
+@media (pointer:coarse){ .port{stroke-width:2} .btn.xs{padding:6px 0} }
 </style>
 </head>
 <body>
 <div class="app">
   <header>
     <h1>Line Hydraulics Builder</h1>
-    <span class="sub">Incompressible flow · Darcy–Colebrook friction · Hooper 2K fittings · network solve · v1.0 by Johann Cruz</span>
+    <span class="sub">Incompressible flow · Darcy–Colebrook friction · Hooper 2K fittings · network solve · <span id="ver"></span> by Johann Cruz</span>
     <div class="tb">
       <button class="btn" id="bUndo" title="Undo (Ctrl+Z)">Undo</button>
+      <button class="btn" id="bRedo" title="Redo (Ctrl+Y)">Redo</button>
       <button class="btn danger" id="bClear">Clear</button>
-      <button class="btn" id="bImport">Import</button>
+      <button class="btn" id="bOpen" title="Open a saved diagram (Ctrl+O)">Open</button>
+      <button class="btn" id="bSave" title="Save the diagram as a file (Ctrl+S)">Save</button>
       <button class="btn" id="bPrint">Print report</button>
-      <button class="btn" id="bExport">Export</button>
+      <button class="btn" id="bExport">Export results</button>
     </div>
   </header>
   <div class="runbar">
@@ -264,10 +298,13 @@ table.mini tbody tr{cursor:default}
             <marker id="arrowhead" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z"/></marker>
           </defs>
           <rect id="gridbg" x="-50000" y="-50000" width="100000" height="100000" fill="url(#gridp)"/>
-          <g id="vp"><g id="links"></g><g id="nodes"></g><path id="tmp" class="tmp" d=""/></g>
+          <g id="vp"><g id="links"></g><g id="nodes"></g><path id="tmp" class="tmp" d=""/><rect id="selbox" style="display:none"/></g>
         </svg>
         <div class="emptyhint" id="emptyhint"><b>Start here</b><br>1. Click <b>Source</b> in the list on the left.<br>2. Click <b>Pipe segment</b>: it is added after the selected unit and connected.<br>3. Click <b>Sink</b> to end the line, then set flows and pressures in the panel on the right.</div>
+        <div class="notice" id="notice" role="status"><span id="noticeT"></span><button class="lnk" id="noticeL">What changed</button><button class="btn xs2" id="noticeX">OK</button></div>
+        <div class="toast" id="toast" role="status"></div>
         <div class="zoombar">
+          <button class="btn" id="zSel" title="Select several units: drag a box or tap units (or hold Shift)" aria-pressed="false">Select</button>
           <button class="btn" id="zOut" title="Zoom out">−</button>
           <button class="btn" id="zFit" title="Fit diagram">Fit</button>
           <button class="btn" id="zIn" title="Zoom in">+</button>
@@ -297,6 +334,7 @@ table.mini tbody tr{cursor:default}
 </div>
 <script>
 /*ENGINE-START*/
+const APP_VERSION='1.1', APP_DATE='24 Dec 2026';
 const G = 9.81;
 // Hooper 2K coefficients [K1, K∞] (Chem Eng 24 Aug 1981; run-through tee K∞ as corrected to 0.05).
 const FIT = {
@@ -369,22 +407,46 @@ function orificeK(b, Re, D, t){
     K *= 0.584 + 0.0936/(Math.pow(t/(b*D),1.5) + 0.225); }
   return K;
 }
-// Pump curve: quadratic through shutoff (0,H0), rated (Qr,Hr) and runout (Qx,Hx), per pump at 100% speed.
-// Affinity laws for speed. One block is one pump; draw parallel pumps as separate blocks.
+// Pump curve at 100% speed: H = H0 − A·Qⁿ through shutoff (0,H0), rated (Qr,Hr) and runout (Qx,Hx).
+// It always falls from shutoff, so it can never give more head than the shutoff head. Affinity laws for speed.
+// One block is one pump; draw parallel pumps as separate blocks.
 function pumpCurve(p){ const H0=+p.H0, Qr=+p.Qr, Hr=+p.Hr, Qx=+p.Qx, Hx=+p.Hx;
-  const c=((Hx-H0)/Qx-(Hr-H0)/Qr)/(Qx-Qr), b=(Hr-H0)/Qr-c*Qr; return {a:H0,b,c}; }
-function pumpH(p, q){ const s=(+p.speed||100)/100, k=pumpCurve(p), qp=q/s; return s*s*(k.a+k.b*qp+k.c*qp*qp); }
+  const n=Math.log((H0-Hx)/(H0-Hr))/Math.log(Qx/Qr), A=(H0-Hr)/Math.pow(Qr,n); return {H0,A,n}; }
+function pumpSpeed(p){ return p.hMode==='curve' ? (+p.speed||100)/100 : 1; }
+function pumpH(p, q){ const s=(+p.speed||100)/100, k=pumpCurve(p), d=k.A*Math.pow(Math.abs(q)/s,k.n); return s*s*(k.H0-(q<0?-d:d)); }
+// Efficiency, %: constant, or (curve mode with a runout value) a parabola through zero flow, rated and runout.
+function pumpEff(p, q){ const e1=+p.eff, ex=+p.effx; if(!(e1>0)) return null;
+  if(p.hMode!=='curve' || !(ex>0)) return e1;
+  const x=Math.abs(q)/pumpSpeed(p), Qr=+p.Qr, Qx=+p.Qx, b=(ex/Qx-e1/Qr)/(Qx-Qr), a=e1/Qr-b*Qr; return a*x+b*x*x; }
+// NPSH required, m: constant, or (curve mode with a runout value) constant up to rated flow, then a + b·Q² through rated and runout.
+// Above 100% speed it scales with speed squared; below 100% speed it is not reduced (conservative).
+function pumpNPSHr(p, q){ const n1=parseFloat(p.NPSHr), nx=parseFloat(p.NPSHrx); if(!(n1>0)) return null;
+  const s=pumpSpeed(p); if(p.hMode!=='curve' || !(nx>0)) return n1*Math.max(1,s*s);
+  const x=Math.abs(q)/s, Qr=+p.Qr, Qx=+p.Qx, b=(nx-n1)/(Qx*Qx-Qr*Qr); return (x<=Qr ? n1 : n1+b*(x*x-Qr*Qr))*Math.max(1,s*s); }
 const IEC_MOTORS=[0.37,0.55,0.75,1.1,1.5,2.2,3,4,5.5,7.5,11,15,18.5,22,30,37,45,55,75,90,110,132,160,200,250,315,355,400,450,500,560,630,710,800,900,1000,1250,1600,2000];
 const PC_WATER=22064; // kPa, critical pressure of water (IEC 60534 FF factor)
-const RHO_W15=999.0;
-// Display hook for messages: the page sets UFMT to show values in the chosen units. The solver itself always works in SI.
+const RHO_W15=999.0;  // kg/m3, water at 15 °C: reference for valve specific gravity (ISA-75.01 / IEC 60534)
+// Water at atmospheric pressure, 0 to 100 °C: density Kell (1975), viscosity IAPWS SR6-08 (liquid at 0.1 MPa), vapour pressure Wagner and Pruss (1993).
+function waterProps(T){ if(!(T>=0 && T<=100)) return null;
+  const rho=(999.83952+16.945176*T-7.9870401e-3*T*T-46.170461e-6*T**3+105.56302e-9*T**4-280.54253e-12*T**5)/(1+16.879850e-3*T);
+  const K=T+273.15, r=K/300, mu=(280.68*r**-1.9+511.45*r**-7.7+61.131*r**-19.6+0.45903*r**-40)/1000;
+  const Tc=647.096, t=1-K/Tc, Pv=22064*Math.exp(Tc/K*(-7.85951783*t+1.84408259*t**1.5-11.7866497*t**3+22.6807411*t**3.5-15.9618719*t**4+1.80122502*t**7.5));
+  return {rho:+rho.toFixed(2), mu:+mu.toFixed(4), Pv:+Pv.toFixed(3)}; }
+// Display hooks for messages: the page sets UFMT to show values in the chosen units. The solver itself always works in SI.
 var UFMT=null;
 const SI_LBL={Q:'m³/h',Pg:'kPa g',Pa:'kPa a',dP:'kPa',L:'m',H:'m',D:'mm',v:'m/s'};
-function fq(k,v,d){ return UFMT ? UFMT(k,v,d) : (+v).toFixed(d)+' '+SI_LBL[k]; }
-const CV_K=10*1.1560992283536566; // Cv = 1.1561 Kv; with Q in m3/h and ΔP in kPa: Cv = 11.561·Q·√(SG/ΔP) // kg/m3, water at 15 °C: reference for valve specific gravity (ISA-75.01 / IEC 60534)
+function fq(k,v,d){ return UFMT ? UFMT(k,v,d) : k==='Cv' ? 'Cv '+(+v).toFixed(d) : (+v).toFixed(d)+' '+SI_LBL[k]; }
+const CV_K=10*1.1560992283536566; // Cv = 1.1561 Kv; with Q in m3/h and ΔP in kPa: Cv = 11.561·Q·√(SG/ΔP)
 function reducerAngle(p){ return p.type==='sudden' ? 180 : p.type==='conc' ? 30 : (+p.angle||180); }
 function fitK(k1, ki, Re, D){ return Re>0 ? k1/Re + ki*(1 + 25.4/D) : 0; }
 function erosional(rho, C){ return C/Math.sqrt(rho*0.0624279606)*0.3048; } // API RP 14E, m/s
+// Mean pressure in the jet of a sharp-edged orifice (vena contracta), kPa, from the static inlet pressure.
+// Contraction coefficient Cc = 0.63 + 0.37·(area ratio)³ (Weisbach); no loss up to the vena contracta.
+function orificeJet(Pin, rho, v, b){ const Cc=0.63+0.37*Math.pow(b,6), vj=v/(Cc*b*b); return Pin - rho*(vj*vj-v*v)/2000; }
+
+var EASY=0;   // only used inside solve(), see the starting points there
+const hasV=v=>v!=='' && v!=null && isFinite(+v);
+const isShut=n=>(n.type==='segment' && n.p.st==='closed') || (n.type==='pump' && n.p.st==='off');
 
 // Pressure change across one element, in kPa (P_in − P_out). q in m3/h (sign = direction), fv = value being found.
 function elemDetail(e, q, fv){
@@ -394,8 +456,7 @@ function elemDetail(e, q, fv){
   o.v=hy.v; o.Re=hy.Re; const vh=hy.vh/1000;
   switch(n.type){
     case 'segment': {
-      const eps = +p.eps>=0 ? +p.eps : 0.045;
-      const f = friction(hy.Re, eps/D), Leff=(+p.L||0)*(1+(+p.allow||0)/100);
+      const eps = +p.eps, f = friction(hy.Re, eps/D), Leff=(+p.L)*(1+(+p.allow||0)/100);
       o.f=f; o.Leff=Leff; o.dPfric = sg*f*Leff/(D/1000)*vh; o.dPstat = rho*G*(+p.dz||0)/1000;
       o.kpa100 = Leff>0 ? Math.abs(o.dPfric)/Leff*100 : 0;
       let Ks=0; o.fitRows=[];
@@ -403,12 +464,12 @@ function elemDetail(e, q, fv){
       if(p.entr && p.entr!=='none' && hy.Re>0){ const K=160/hy.Re + (p.entr==='projecting'?1.0:0.5); Ks+=K; o.fitRows.push({k:'entr', c:1, K, dP:sg*K*vh}); }
       if(p.exit===true && hy.Re>0){ const K=exitK(hy.Re); Ks+=K; o.fitRows.push({k:'exit', c:1, K, dP:sg*K*vh}); }
       // a check valve shuts against reverse flow: model it as a very large K in the reverse direction
-      if(q<0 && Object.entries(p.fits||{}).some(([k,c])=>/^chk/.test(k) && +c>0)){ const K=1e12; Ks+=K; o.fitRows.push({k:'chkrev', c:1, K, dP:sg*K*vh}); o.chkShut=true; }
+      if(q<0 && Object.entries(p.fits||{}).some(([k,c])=>/^chk/.test(k) && +c>0)){ const K=EASY||1e12; Ks+=K; o.fitRows.push({k:'chkrev', c:1, K, dP:sg*K*vh}); o.chkShut=true; }
       o.Ksum=Ks; o.dPfit=sg*Ks*vh; break; }
     case 'fitting': { const ft=FIT[p.kind]||FIT.ell90_lr; const K=fitK(ft.k1,ft.ki,hy.Re,D); const c=+p.n>=0?+p.n:1; o.K=K; o.dPfit=sg*K*c*vh; break; }
     case 'userk': { o.K=+p.K||0; o.dPfit=sg*o.K*vh; break; }
     case 'orifice': {
-      if(p.spec==='find'){ o.dPfit=fv; break; }
+      if(p.spec==='find'){ o.dPfit=e.noFind?0:fv; break; }
       const b = p.spec==='bore' ? (+p.d)/D : +p.beta; o.beta=b; o.bore=b*D;
       const K=orificeK(b, hy.Re, D, +p.t||0); o.K=K; o.dPfit=sg*K*vh; break; }
     case 'reducer': { const D2=e.Dout>0?e.Dout:+p.D2, th=reducerAngle(p)*Math.PI/180, f1=friction(hy.Re, (e.eps>=0?e.eps:0.045)/D); let K=0;
@@ -416,24 +477,27 @@ function elemDetail(e, q, fv){
       else if(hy.Re>0 && D2>D){ const b=D/D2; K = hy.Re<4000 ? 2*(1-Math.pow(b,4)) : (1+0.8*f1)*Math.pow(1-b*b,2); if(th<Math.PI/4) K *= 2.6*Math.sin(th/2); }
       o.K=K; o.dPfit=sg*K*vh; break; }
     case 'cv': {
-      if(p.cvMode && p.cvMode!=='fixed'){ o.dPoth=fv; o.Cv = fv>0 ? CV_K*Q*Math.sqrt((rho/RHO_W15)/fv) : null; }
+      if(p.cvMode && p.cvMode!=='fixed'){ o.dPoth=e.noFind?0:fv; }
       else { const Cv=+p.Cv; o.Cv=Cv; o.dPoth = Cv>0 ? sg*(rho/RHO_W15)*Math.pow(CV_K*Q/Cv,2) : 0; }
       break; }
     case 'fixed': { o.dPoth=(+p.dP||0)*q/Math.sqrt(q*q+1e-4); break; }
-    case 'pump': { const H = p.hMode==='find' ? fv : p.hMode==='curve' ? pumpH(p,q) : (+p.H||0); o.H=H; o.dPpump = -rho*G*H/1000; break; }
+    case 'pump': { const H = p.hMode==='find' ? (e.noFind?0:fv) : p.hMode==='curve' ? pumpH(p,q) : (+p.H||0); o.H=H; o.dPpump = -rho*G*H/1000; break; }
   }
   o.h = o.dPfric + o.dPfit + o.dPstat + o.dPoth + o.dPpump;
   return o;
 }
+// Largest ΔP that still adds flow through a valve (IEC 60534): F_L²·(P1 − F_F·Pv), P1 = static inlet pressure, absolute.
+function chokeLimit(e, Pa, q, Patm){ const FL=+e.n.p.FL>0?+e.n.p.FL:0.9, pv=e.pv||0, v=e.Din>0?Math.abs(q)/3600/(Math.PI*e.Din*e.Din/4e6):0;
+  const FF=0.96-0.28*Math.sqrt(Math.max(0,pv)/PC_WATER); return FL*FL*(Pa - e.rho*v*v/2000 + Patm - FF*pv); }
 
 function linsolve(A, b){
-  const n=b.length, M=A.map((r,i)=>[...r, b[i]]);
-  let scale=0; A.forEach(r=>r.forEach(v=>{ if(Math.abs(v)>scale) scale=Math.abs(v); }));
+  const n=b.length, M=A.map((r,i)=>{ const m=new Float64Array(n+1); for(let k=0;k<n;k++) m[k]=r[k]||0; m[n]=b[i]; return m; });
+  let scale=0; M.forEach(r=>{ for(let k=0;k<n;k++){ const v=Math.abs(r[k]); if(v>scale) scale=v; } });
   for(let c=0;c<n;c++){
     let pr=c; for(let r=c+1;r<n;r++) if(Math.abs(M[r][c])>Math.abs(M[pr][c])) pr=r;
-    if(Math.abs(M[pr][c]) < 1e-11*Math.max(1,scale)) return null;
-    [M[c],M[pr]]=[M[pr],M[c]];
-    for(let r=c+1;r<n;r++){ const f=M[r][c]/M[c][c]; if(f) for(let k=c;k<=n;k++) M[r][k]-=f*M[c][k]; }
+    if(!(Math.abs(M[pr][c]) >= 1e-11*Math.max(1,scale))) return null;
+    const t=M[c]; M[c]=M[pr]; M[pr]=t; const mc=M[c];
+    for(let r=c+1;r<n;r++){ const mr=M[r]; if(mr[c]!==0){ const f=mr[c]/mc[c]; for(let k=c;k<=n;k++) mr[k]-=f*mc[k]; } }
   }
   const x=new Array(n);
   for(let r=n-1;r>=0;r--){ let s=M[r][n]; for(let k=r+1;k<n;k++) s-=M[r][k]*x[k]; x[r]=s/M[r][r]; }
@@ -450,29 +514,60 @@ function solve(model, set){
   const add=(sev,id,msg,act)=>{ checks.push({sev,id,msg,act}); if(id && res[id]) res[id].msgs.push({sev,msg,act}); };
   const out=(ok,status,extra)=>Object.assign({ok,status,res,lres:{},checks,lines:[],solved:[],iters:0},extra||{});
   const name=id=>byId[id]?byId[id].name:'';
+  const patmOk=+set.Patm>=30 && +set.Patm<=120, Patm=patmOk?+set.Patm:101.325;
 
   // ---- 1. connections and inputs
   if(!nodes.some(n=>n.type==='source')) add('e',null,'Add a Source.');
+  if(set.Patm!=null && !patmOk) add('w',null,'The atmospheric pressure in Settings is outside 30 to 120 kPa a, so 101.325 kPa a was used.');
   nodes.forEach(n=>{
     const ni=inL[n.id].length, no=outL[n.id].length, t=n.type, p=n.p;
+    const need=(k,what)=>{ if(hasV(p[k])) return true; add('e',n.id,`Enter the ${what}.`); return false; };
+    const min0=(k,what)=>{ if(hasV(p[k]) && +p[k]<0) add('e',n.id,`The ${what} cannot be negative.`); };
+    const needMin0=(k,what)=>{ if(need(k,what)) min0(k,what); };
     if(t==='source'){ if(ni) add('e',n.id,'A Source cannot have an inlet.'); if(no!==1) add('e',n.id, no?'A Source feeds one unit. Put a Splitter after it.':'Connect this Source to a unit.');
-      if(!(+p.rho>0) || !(+p.mu>0)) add('e',n.id,'Enter a density and viscosity above zero.'); }
-    else if(t==='sink'){ if(no) add('e',n.id,'A Sink cannot have an outlet.'); if(ni!==1) add('e',n.id, ni?'A Sink takes one inlet. Put a Combiner before it.':'Connect a unit to this Sink.'); }
+      if(!(+p.rho>0) || !(+p.mu>0)) add('e',n.id,'Enter a density and viscosity above zero.');
+      if(p.fluid==='watT' && !(hasV(p.T) && waterProps(+p.T))) add('e',n.id,'Water properties cover 0 to 100 °C. Enter a temperature in that range, or choose Custom and enter the properties.');
+      if(p.qMode!=='solved') needMin0('Q','flow rate'); if(p.pMode!=='solved' && need('P','pressure') && +p.P<-Patm) add('e',n.id,'The pressure is below absolute zero.');
+      need('z','elevation (0 is allowed)'); min0('Pv','vapour pressure');
+      if(!hasV(p.Pv)) add('w',n.id,'No vapour pressure is entered, so NPSH and flashing checks take it as zero. That is not safe for hot or volatile liquids.'); }
+    else if(t==='sink'){ if(no) add('e',n.id,'A Sink cannot have an outlet.'); if(ni!==1) add('e',n.id, ni?'A Sink takes one inlet. Put a Combiner before it.':'Connect a unit to this Sink.');
+      if(p.qMode==='fixed') needMin0('Q','flow rate'); if(p.pMode==='fixed' && need('P','pressure') && +p.P<-Patm) add('e',n.id,'The pressure is below absolute zero.'); }
     else if(ELEM.has(t)){ if(ni!==1) add('e',n.id, ni?'More than one line enters here. Put a Combiner before it.':'Nothing is connected to this inlet.'); if(no!==1) add('e',n.id, no?'More than one line leaves here. Put a Splitter after it.':'Nothing is connected to this outlet. End the line with a Sink.'); }
-    else if(t==='splitter'){ if(ni!==1) add('e',n.id, ni?'A Splitter takes one inlet.':'Nothing is connected to this inlet.'); if(no<1) add('e',n.id,'This Splitter has no outlets.'); }
+    else if(t==='splitter'){ if(ni!==1) add('e',n.id, ni?'A Splitter takes one inlet.':'Nothing is connected to this inlet.'); if(no<1) add('e',n.id,'This Splitter has no outlets.');
+      if(p.bal!=='balanced' && outL[n.id].some(l=>hasV(l.split) && +l.split<0)) add('e',n.id,'An outlet share cannot be negative.'); }
     else if(t==='combiner'){ if(no!==1) add('e',n.id, no?'A Combiner has one outlet.':'Nothing is connected to this outlet.'); if(ni<1) add('e',n.id,'This Combiner has no inlets.'); }
-    if(t==='segment' && !(+p.D>0)) add('e',n.id,'Enter the inside diameter.');
+    if(t==='segment'){
+      if(!(+p.D>0)) add('e',n.id,'Enter the inside diameter.');
+      else if(+p.D<3 || +p.D>5000) add('w',n.id,`An inside diameter of ${fq('D',+p.D,1)} is unusual. Check the units.`);
+      needMin0('L','length (0 is allowed for fittings only)'); min0('allow','length allowance'); need('dz','elevation change (0 is allowed)');
+      if(need('eps','roughness (0 = smooth)')){ if(+p.eps<0) add('e',n.id,'The roughness cannot be negative.'); else if(+p.D>0 && +p.eps/+p.D>0.05) add('e',n.id,'The roughness is more than 5% of the inside diameter, which is outside the range of the friction formula. Check the units.'); }
+      if(Object.entries(p.fits||{}).some(([k,c])=>FIT[k] && +c<0)) add('e',n.id,'A fitting quantity cannot be negative.');
+      if(hasV(p.hp) && !(+p.hp>Math.max(0,+p.dz||0))) add('e',n.id,'The high point must be above both ends of the segment. Leave it blank if there is none.');
+      if(hasV(p.hpx) && !(+p.hpx>=0 && +p.hpx<=+p.L)) add('e',n.id,'The distance to the high point must be between 0 and the segment length.');
+      if(hasV(p.Pr) && !(+p.Pr>0)) add('e',n.id,'The pressure rating must be above zero, or blank.'); }
     if(t==='reducer' && p.D2mode!=='auto' && !(+p.D2>0)) add('e',n.id,'Enter the outlet diameter, or set Outlet ID to From next pipe.');
+    if(t==='reducer' && p.type==='custom' && !(+p.angle>0 && +p.angle<=180)) add('e',n.id,'The included angle must be above 0 and at most 180 degrees.');
     if(t==='orifice' && p.spec==='beta' && !(+p.beta>0 && +p.beta<1)) add('e',n.id,'β ratio must be between 0 and 1.');
     if(t==='orifice' && p.spec==='bore' && !(+p.d>0)) add('e',n.id,'Enter the bore diameter.');
+    if(t==='orifice') min0('t','plate thickness');
     if(t==='reducer' && p.Dmode==='override' && !(+p.D1>0)) add('e',n.id,'Enter the inlet diameter, or set Inlet ID to From pipe.');
-    if(t==='cv' && (p.cvMode==='fixed'||!p.cvMode) && !(+p.Cv>0)) add('e',n.id,'Enter the valve Cv, or choose another valve mode.');
-    if(t==='cv' && p.cvMode==='flow' && !isFinite(parseFloat(p.Qset))) add('e',n.id,'Enter the flow setpoint.');
-    if(t==='cv' && (p.cvMode==='pdown'||p.cvMode==='pup') && !isFinite(parseFloat(p.Pset))) add('e',n.id,'Enter the pressure setpoint.');
-    if(t==='pump' && p.hMode==='curve'){ const H0=+p.H0, Qr=+p.Qr, Hr=+p.Hr, Qx=+p.Qx, Hx=+p.Hx;
-      if(!(Qr>0 && Qx>Qr)) add('e',n.id,'Pump curve: rated flow must be above zero and runout flow above rated flow.');
-      else if(!(H0>=Hr && Hr>=Hx && Hx>=0)) add('e',n.id,'Pump curve: head must fall from shutoff to rated to runout.');
-      if(!(+p.speed>0)) add('e',n.id,'Enter the pump speed in % (100 = rated speed).'); }
+    if(t==='userk') needMin0('K','resistance coefficient K');
+    if(t==='fixed' && need('dP','pressure drop') && +p.dP<0) add('w',n.id,'A negative pressure drop adds pressure to the line. Use a Pump if that is what you mean.');
+    if(t==='cv'){
+      if((p.cvMode==='fixed'||!p.cvMode) && !(+p.Cv>0)) add('e',n.id,'Enter the valve coefficient, or choose another valve mode.');
+      if(p.cvMode==='flow') needMin0('Qset','flow setpoint');
+      if(p.cvMode==='pdown'||p.cvMode==='pup') need('Pset','pressure setpoint');
+      if(hasV(p.Cvr) && !(+p.Cvr>0)) add('e',n.id,'The rated valve coefficient must be above zero, or blank.');
+      if(hasV(p.FL) && !(+p.FL>0 && +p.FL<=1)) add('e',n.id,'The liquid recovery factor F_L must be above 0 and at most 1.'); }
+    if(t==='pump' && !isShut(n)){
+      if((p.hMode==='fixed'||!p.hMode)) need('H','differential head');
+      if(p.hMode==='curve'){ const H0=+p.H0, Qr=+p.Qr, Hr=+p.Hr, Qx=+p.Qx, Hx=+p.Hx;
+        if(!(Qr>0 && Qx>Qr)) add('e',n.id,'Pump curve: rated flow must be above zero and runout flow above rated flow.');
+        else if(!(H0>Hr && Hr>Hx && Hx>=0)) add('e',n.id,'Pump curve: head must fall from shutoff to rated to runout, with no two values the same.');
+        else if(pumpCurve(p).n<1) add('w',n.id,'The head falls faster before rated flow than after it. That is unusual for a centrifugal pump; check the three curve points.');
+        if(!(+p.speed>0)) add('e',n.id,'Enter the pump speed in % (100 = rated speed).'); else if(+p.speed>130) add('w',n.id,'A pump speed above 130% of rated is outside the normal range of the affinity laws.'); }
+      [['eff','pump efficiency'],['effx','efficiency at runout']].forEach(([k,w])=>{ if(hasV(p[k]) && !(+p[k]>0 && +p[k]<=100)) add('e',n.id,`The ${w} must be above 0 and at most 100%.`); });
+      min0('NPSHr','NPSH required'); min0('NPSHrx','NPSH required at runout'); min0('Hso','shutoff head'); }
   });
   if(checks.some(c=>c.sev==='e')) return out(false,'Fix the errors in Checks, then run.');
 
@@ -485,11 +580,8 @@ function solve(model, set){
   const unitPn=n=> n.type==='source' ? pn(outL[n.id][0]) : (inL[n.id][0] ? pn(inL[n.id][0]) : pn(outL[n.id][0]));
 
   // ---- 3. elements, boundaries, diameters
-  const els=nodes.filter(n=>ELEM.has(n.type)).map(n=>({n, a:pn(inL[n.id][0]), b:pn(outL[n.id][0])}));
-  const eIdx={}; els.forEach((e,i)=>eIdx[e.n.id]=i);
-  const srcs=nodes.filter(n=>n.type==='source').map(n=>({n, pn:unitPn(n)}));
-  const snks=nodes.filter(n=>n.type==='sink').map(n=>({n, pn:unitPn(n)}));
-  const sIdx={}, wIdx={}; srcs.forEach((s,i)=>sIdx[s.n.id]=i); snks.forEach((s,i)=>wIdx[s.n.id]=i);
+  const allEls=nodes.filter(n=>ELEM.has(n.type)).map(n=>({n, a:pn(inL[n.id][0]), b:pn(outL[n.id][0]), shut:isShut(n)}));
+  const allB=nodes.filter(n=>n.type==='source'||n.type==='sink').map(n=>({n, pn:unitPn(n), src:n.type==='source'}));
   const DinM={};
   function downD(n, seen){ for(const l of outL[n.id]){ const t=byId[l.to]; if(seen.has(t.id)) continue; seen.add(t.id);
       if(t.type==='segment') return +t.p.D; if(t.type==='reducer') continue; const d=downD(t,seen); if(d) return d; } return null; }
@@ -512,60 +604,100 @@ function solve(model, set){
     let v=null; if(n.type==='segment') v=+n.p.eps>=0?+n.p.eps:null;
     else { const il=inL[n.id][0]; if(il){ const u=byId[il.from]; if(ELEM.has(u.type)||MERGE.has(u.type)) v=epsIn(u,seen); } }
     return epsM[n.id]=v; }
-  els.forEach(e=>{ e.Din=Din(e.n); e.Dout = e.n.type==='reducer' ? D2of(e.n) : e.Din; const ev=epsIn(e.n); e.eps = ev!=null ? ev : 0.045;
+  allEls.forEach(e=>{ e.Din=Din(e.n); e.Dout = e.n.type==='reducer' ? D2of(e.n) : e.Din; const ev=epsIn(e.n); e.eps = ev!=null ? ev : 0.045;
     if(!(e.Din>0) && !['pump','fixed','cv'].includes(e.n.type)) add('e',e.n.id,'No pipe diameter found. Connect a Pipe segment next to this unit.');
     if(e.n.type==='reducer' && e.n.p.D2mode==='auto' && !(e.Dout>0)) add('e',e.n.id,'No pipe found after this unit to take the outlet ID from. Connect a Pipe segment after it, or set Outlet ID to Enter.');
     if(e.n.type==='orifice' && e.n.p.spec==='bore' && e.Din>0 && !(+e.n.p.d < e.Din)) add('e',e.n.id,`The bore (${fq('D',+e.n.p.d,1)}) must be smaller than the pipe ID (${fq('D',e.Din,1)}).`);
     // diameter change straight from one unit to the next with no reducer
     const il=inL[e.n.id][0], u=il&&byId[il.from];
-    if(u && (u.type==='segment'||u.type==='reducer') && e.n.type!=='reducer'){ const du = u.type==='segment'?+u.p.D : u.type==='reducer'?D2of(u) : Din(u);
+    if(u && (u.type==='segment'||u.type==='reducer') && e.n.type!=='reducer'){ const du = u.type==='segment'?+u.p.D : D2of(u);
       const dn = e.n.type==='segment' ? +e.n.p.D : null;
       if(du>0 && dn>0 && Math.abs(du-dn)>0.5) add('w',e.n.id,`The pipe changes from ${fq('D',du,1)} to ${fq('D',dn,1)} here with no reducer, so the size change is not counted.`,'insRed'); }
     if(e.n.type==='reducer' && e.n.p.Dmode==='override' && u && ELEM.has(u.type)){ const du = u.type==='segment'?+u.p.D : u.type==='reducer'?D2of(u) : Din(u);
       if(du>0 && Math.abs(du-(+e.n.p.D1))>0.5) add('w',e.n.id,`Inlet ID ${fq('D',+e.n.p.D1,1)} does not match the upstream pipe (${fq('D',du,1)}).`); }
   });
+  // tank ends: remind the user of the entrance and exit losses. A Point in a pipe has none, and its pressure is the static (gauge) reading.
+  allB.forEach(b=>{ const p=b.n.p; b.D=Din(b.n);
+    if(p.bt==='pipe'){ if(!(b.D>0)) add('w',b.n.id,'No pipe diameter found next to this point, so its pressure is taken as total pressure.'); return; }
+    const l=b.src?outL[b.n.id][0]:inL[b.n.id][0], u=byId[b.src?l.to:l.from]; if(u.type!=='segment') return;
+    if(b.src && (!u.p.entr||u.p.entr==='none')) add('w',u.id,`This pipe starts at a tank (${b.n.name}) but has no entrance loss. Add it, or set the Source to Point in a pipe.`,'addEntr');
+    if(!b.src && u.p.exit!==true) add('w',u.id,`This pipe ends at a tank (${b.n.name}) but has no exit loss. Add it, or set the Sink to Point in a pipe.`,'addExit'); });
 
-  // ---- 4. unknowns and fixed values
-  const finds=[]; els.forEach(e=>{ if((e.n.type==='pump'&&e.n.p.hMode==='find')||(e.n.type==='cv'&&e.n.p.cvMode&&e.n.p.cvMode!=='fixed')||(e.n.type==='orifice'&&e.n.p.spec==='find')){ e.fi=finds.length; finds.push(e); } });
+  // ---- 4. closed lines and stopped pumps: remove them, then find the legs and parts that can carry no flow
+  const anyShut=allEls.some(e=>e.shut), deadP=new Set();
+  if(anyShut){
+    const cp=Array.from({length:NP},(_,i)=>i), cf=x=>cp[x]===x?x:(cp[x]=cf(cp[x]));
+    const edges=[]; allEls.forEach(e=>{ if(e.shut) return; const a=cf(e.a), b=cf(e.b); if(a!==b) cp[a]=b; edges.push({o:e, ends:[e.a,e.b]}); });
+    allB.forEach(b=>{ const p=b.n.p, fx=b.src?p.qMode!=='solved':p.qMode==='fixed'; if(!(fx && +p.Q===0)) edges.push({o:b, ends:[b.pn]}); });
+    const at=Array.from({length:NP},()=>new Set()); edges.forEach(E=>E.ends.forEach(q=>at[q].add(E)));
+    const st=[]; at.forEach((s,i)=>{ if(s.size===1) st.push(i); });
+    while(st.length){ const i=st.pop(); if(at[i].size!==1) continue; const E=[...at[i]][0]; if(E.ends.length===2 && E.ends[0]===E.ends[1]) continue;
+      E.o.zero=true; E.ends.forEach(q=>{ at[q].delete(E); if(at[q].size===1) st.push(q); }); }
+    allB.forEach(b=>{ const p=b.n.p, fx=b.src?p.qMode!=='solved':p.qMode==='fixed'; b.noQ=b.zero||(fx&&+p.Q===0);
+      if(b.zero && fx && +p.Q!==0) add('e',b.n.id,`This ${b.src?'Source':'Sink'} has a fixed flow of ${fq('Q',+p.Q,2)}, but the line to it is closed or its pump is stopped in this case. Set the flow to 0 or Solved.`); });
+    const part={}; const P_=i=>part[cf(i)]||(part[cf(i)]={hasP:false, flow:false});
+    for(let i=0;i<NP;i++) P_(i);
+    allB.forEach(b=>{ const p=b.n.p; if(b.src?p.pMode!=='solved':p.pMode==='fixed') P_(b.pn).hasP=true; });
+    edges.forEach(E=>{ if(!E.o.zero) P_(E.ends[0]).flow=true; });
+    for(let i=0;i<NP;i++){ const c=P_(i); if(!c.hasP && !c.flow) deadP.add(i); }
+    allB.forEach(b=>{ b.still=!P_(b.pn).flow; b.dead=deadP.has(b.pn); }); allEls.forEach(e=>{ e.dead=!e.shut && deadP.has(e.a); });
+    allEls.forEach(e=>{ if(e.shut||e.dead||!e.zero) return; const p=e.n.p;
+      if((e.n.type==='cv' && p.cvMode && p.cvMode!=='fixed') || (e.n.type==='pump' && p.hMode==='find') || (e.n.type==='orifice' && p.spec==='find')){ e.noFind=true;
+        add('w',e.n.id,'No flow reaches this unit in this case, so its setpoint or Find is not used.'); }
+      else if(e.n.type==='pump') add('e',e.n.id,'This pump runs against a closed line, with no flow. Stop the pump or open the line.'); });
+    if(checks.some(c=>c.sev==='e' && /fixed flow of/.test(c.msg))) return out(false,'A closed line does not match a fixed flow. See Checks.');
+  }
+  const els=allEls.filter(e=>!e.shut && !e.dead), eIdx={}; els.forEach((e,i)=>eIdx[e.n.id]=i);
+  const srcs=allB.filter(b=>b.src&&!b.dead), snks=allB.filter(b=>!b.src&&!b.dead), sIdx={}, wIdx={}; srcs.forEach((s,i)=>sIdx[s.n.id]=i); snks.forEach((s,i)=>wIdx[s.n.id]=i);
+
+  // ---- 5. unknowns and fixed values
+  const finds=[]; els.forEach(e=>{ if(!e.noFind && ((e.n.type==='pump'&&e.n.p.hMode==='find')||(e.n.type==='cv'&&e.n.p.cvMode&&e.n.p.cvMode!=='fixed')||(e.n.type==='orifice'&&e.n.p.spec==='find'))){ e.fi=finds.length; finds.push(e); } });
   const NE=els.length, NS=srcs.length, NW=snks.length, NF=finds.length;
   const iE=NP, iS=NP+NE, iW=iS+NS, iF=iW+NW, N=iF+NF;
   els.forEach(e=>{ if(e.fi!=null) e.xf=iF+e.fi; });
-  const specs=[];   // {i, v, comp-owner unit}
-  srcs.forEach((s,i)=>{ const p=s.n.p; if(p.qMode!=='solved') specs.push({i:iS+i, v:+p.Q||0, u:s.n.id}); if(p.pMode!=='solved') specs.push({i:s.pn, v:+p.P||0, u:s.n.id, isP:true}); });
-  snks.forEach((s,i)=>{ const p=s.n.p; if(p.qMode==='fixed') specs.push({i:iW+i, v:+p.Q||0, u:s.n.id}); if(p.pMode==='fixed') specs.push({i:s.pn, v:+p.P||0, u:s.n.id, isP:true}); });
+  const specs=[];   // {i, v, u: owner unit, isP, b: boundary whose pressure is a static reading, iq}
+  const bSpec=(s,iq,qFix,pFix)=>{ const p=s.n.p; if(qFix && !(anyShut && s.still)) specs.push({i:iq, v:+p.Q, u:s.n.id});
+    if(pFix) specs.push({i:s.pn, v:+p.P, u:s.n.id, isP:true, b:p.bt==='pipe'&&s.D>0?s:null, iq}); };
+  srcs.forEach((s,i)=>bSpec(s,iS+i,s.n.p.qMode!=='solved',s.n.p.pMode!=='solved'));
+  snks.forEach((s,i)=>bSpec(s,iW+i,s.n.p.qMode==='fixed',s.n.p.pMode==='fixed'));
   // control valve setpoints: each brings its own equation for its own unknown ΔP
-  els.forEach((e,i)=>{ const p=e.n.p; if(e.n.type!=='cv') return;
+  els.forEach((e,i)=>{ const p=e.n.p; if(e.noFind) return;
+    if(e.n.type==='pump' && p.hMode==='find' && hasV(p._qset)) specs.push({i:iE+i, v:+p._qset, u:e.n.id});   // used for the system curve
+    if(e.n.type!=='cv') return;
     if(p.cvMode==='flow') specs.push({i:iE+i, v:parseFloat(p.Qset), u:e.n.id});
     if(p.cvMode==='pdown') specs.push({i:e.b, v:parseFloat(p.Pset), u:e.n.id, isP:true});
     if(p.cvMode==='pup') specs.push({i:e.a, v:parseFloat(p.Pset), u:e.n.id, isP:true}); });
+  // index of the flow on a connection; −1 = no flow (closed or cut off), null = between two Splitters or Combiners
   function linkRef(l){ const f=byId[l.from], t=byId[l.to];
-    if(ELEM.has(f.type)) return iE+eIdx[f.id]; if(f.type==='source') return iS+sIdx[f.id];
-    if(ELEM.has(t.type)) return iE+eIdx[t.id]; if(t.type==='sink') return iW+wIdx[t.id]; return null; }
-  const splitEqs=[];
+    if(ELEM.has(f.type)) return f.id in eIdx ? iE+eIdx[f.id] : -1; if(f.type==='source') return f.id in sIdx ? iS+sIdx[f.id] : -1;
+    if(ELEM.has(t.type)) return t.id in eIdx ? iE+eIdx[t.id] : -1; if(t.type==='sink') return t.id in wIdx ? iW+wIdx[t.id] : -1; return null; }
+  const zeroRef=r=>r===-1 || (anyShut && r>=iE && r<iS && els[r-iE].zero) || (anyShut && r>=iS && r<iF && (r<iW?srcs[r-iS]:snks[r-iW]).noQ);
+  const splitEqs=[];  // linear: Σ c·x[i] = v
   nodes.filter(n=>n.type==='splitter' && n.p.bal!=='balanced').forEach(n=>{
-    const inRef=linkRef(inL[n.id][0]); const outs=outL[n.id];
-    const refs=outs.map(linkRef);
+    const inRef=linkRef(inL[n.id][0]), outs=outL[n.id], refs=outs.map(linkRef);
     if(inRef==null || refs.some(r=>r==null)){ add('e',n.id,'Put a Pipe segment between this Splitter and the next Splitter or Combiner, so each outlet flow can be set.'); return; }
-    const val=l=>(l.split!=null && l.split!=='' && isFinite(+l.split)) ? +l.split : null;
-    const given=outs.map((l,i)=>({i, v:val(l)})).filter(o=>o.v!=null), blanks=outs.map((l,i)=>i).filter(i=>val(outs[i])==null);
-    const pct=n.p.mode!=='flow';
+    const val=l=>hasV(l.split) ? +l.split : null, pct=n.p.mode!=='flow', off=refs.map(r=>anyShut && zeroRef(r));
+    outs.forEach((l,i)=>{ if(off[i] && val(l)>0 && !zeroRef(inRef)) add('e',n.id,`${name(l.to)} has a share of ${pct?val(l)+'%':fq('Q',val(l),2)}, but it is closed in this case. Set its share to 0 or leave it blank.`); });
+    const live=outs.map((l,i)=>i).filter(i=>!off[i]);
+    if(zeroRef(inRef) || !live.length) return;
+    const given=live.map(i=>({i, v:val(outs[i])})).filter(o=>o.v!=null), blanks=live.filter(i=>val(outs[i])==null);
     if(pct){ const sum=given.reduce((s,o)=>s+o.v,0);
       if(!blanks.length && Math.abs(sum-100)>0.01) add('e',n.id,`Outlet shares add to ${sum.toFixed(2)}%. They must add to 100%, or leave one outlet blank.`);
       if(blanks.length && sum>100.0001) add('e',n.id,`Outlet shares add to ${sum.toFixed(2)}%, more than 100%.`); }
-    let eqGiven = blanks.length ? given : given.slice(0,-1);
-    eqGiven.forEach(o=>{ const r=refs[o.i]; splitEqs.push({u:n.id, f: pct ? (x=>x[r]-o.v/100*x[inRef]) : (x=>x[r]-o.v)}); });
-    for(let j=1;j<blanks.length;j++){ const r0=refs[blanks[0]], rj=refs[blanks[j]]; splitEqs.push({u:n.id, f:x=>x[rj]-x[r0]}); }
+    const eqGiven = blanks.length ? given : given.slice(0,-1);
+    eqGiven.forEach(o=>{ splitEqs.push({u:n.id, t: pct ? [[refs[o.i],1],[inRef,-o.v/100]] : [[refs[o.i],1]], v: pct?0:o.v}); });
+    for(let j=1;j<blanks.length;j++) splitEqs.push({u:n.id, t:[[refs[blanks[j]],1],[refs[blanks[0]],-1]], v:0});
     n._chk = {pct, given, blanks, refs, inRef, outs};
   });
-  if(checks.some(c=>c.sev==='e')) return out(false,'Fix the errors in Checks, then run.');
+  if(checks.some(c=>c.sev==='e' && !/runs against a closed line/.test(c.msg))) return out(false,'Fix the errors in Checks, then run.');
 
-  // ---- 5. count fixed values in each connected part
+  // ---- 6. count fixed values in each connected part
   const cp=Array.from({length:NP},(_,i)=>i); const cf=x=>cp[x]===x?x:(cp[x]=cf(cp[x]));
   els.forEach(e=>{ const a=cf(e.a), b=cf(e.b); if(a!==b) cp[a]=b; });
   const unitComp=id=>{ const n=byId[id]; if(ELEM.has(n.type)) return cf(els[eIdx[id]].a); return cf(unitPn(n)); };
   const parts={};
   const P_=c=>parts[c]||(parts[c]={unk:0, eq:0, hasP:false, unit:null});
-  for(let i=0;i<NP;i++){ const c=P_(cf(i)); c.unk++; c.eq++; }
+  for(let i=0;i<NP;i++){ if(deadP.has(i)) continue; const c=P_(cf(i)); c.unk++; c.eq++; }
   els.forEach(e=>{ const c=P_(cf(e.a)); c.unk++; c.eq++; if(e.fi!=null) c.unk++; });
   srcs.forEach(s=>{ const c=P_(cf(s.pn)); c.unk++; if(!c.unit) c.unit=s.n.id; });
   snks.forEach(s=>{ const c=P_(cf(s.pn)); c.unk++; if(!c.unit) c.unit=s.n.id; });
@@ -580,84 +712,148 @@ function solve(model, set){
   });
   if(bad.length){ bad.forEach(b=>add('e',b.u,b.m)); return out(false,'The fixed values do not match what can be solved. See Checks.'); }
 
-  // ---- 6. fluid properties (flow-weighted at Combiners)
-  function props(xq){
+  // ---- 7. fluid properties: carried along the direction of flow, mixed by flow where streams join
+  const srcAll=nodes.filter(n=>n.type==='source');
+  const own=p=>({rho:+p.rho, mu:+p.mu, pv:+p.Pv||0});
+  const drawn=(()=>{ // along the drawn direction, equal parts: the first guess, and the fluid of legs without flow
     const fr={}, indeg={}; nodes.forEach(n=>indeg[n.id]=inL[n.id].length);
     const q=nodes.filter(n=>!indeg[n.id]).map(n=>n.id), order=[];
     while(q.length){ const id=q.shift(); order.push(id); outL[id].forEach(l=>{ if(--indeg[l.to]===0) q.push(l.to); }); }
-    const first=srcs[0].n.p, def={rho:+first.rho, mu:+first.mu, pv:+first.Pv||0};
-    order.forEach(id=>{ const n=byId[id];
-      if(n.type==='source'){ fr[id]={rho:+n.p.rho, mu:+n.p.mu, pv:+n.p.Pv||0}; return; }
-      let w=0, r=0, m=0, pv=0; inL[id].forEach(l=>{ const f=fr[l.from]; if(!f) return; const ref=linkRef(l); const qq=Math.max(1e-9, ref!=null&&xq?Math.abs(xq[ref]):1); w+=qq; r+=qq*f.rho; m+=qq*f.mu; pv=Math.max(pv,f.pv||0); });
-      fr[id]= w>0 ? {rho:r/w, mu:m/w, pv} : def; });
-    nodes.forEach(n=>{ if(!fr[n.id]) fr[n.id]=def; });
+    order.forEach(id=>{ const n=byId[id]; if(n.type==='source'){ fr[id]=own(n.p); return; }
+      const f=inL[id].map(l=>fr[l.from]).filter(Boolean), k=f.length; fr[id] = k ? {rho:f.reduce((s,o)=>s+o.rho,0)/k, mu:f.reduce((s,o)=>s+o.mu,0)/k, pv:Math.max(...f.map(o=>o.pv))} : own(srcAll[0].p); });
+    nodes.forEach(n=>{ if(!fr[n.id]) fr[n.id]=own(srcAll[0].p); });
+    return fr; })();
+  function props(xq){
+    if(!xq || srcAll.length<2) return Object.assign({},drawn);
+    const Q0=1e-7, into=Array.from({length:NP},()=>[]), c=new Array(NP).fill(null), fr=Object.assign({},drawn);
+    srcs.forEach((s,i)=>{ const q=xq[iS+i]; if(q>Q0) into[s.pn].push({q, f:own(s.n.p)}); });
+    snks.forEach((s,i)=>{ const q=xq[iW+i]; if(q<-Q0) into[s.pn].push({q:-q, f:drawn[s.n.id]}); });   // flow out of a Sink: its fluid is not known, so take the one drawn towards it
+    els.forEach((e,i)=>{ const q=xq[iE+i]; if(Math.abs(q)>Q0) into[q>0?e.b:e.a].push({q:Math.abs(q), from:q>0?e.a:e.b}); });
+    for(let sweep=0; sweep<500; sweep++){ let ch=0;
+      for(let j=0;j<NP;j++){ let w=0, r=0, m=0, pv=0; into[j].forEach(o=>{ const f=o.f||c[o.from]; if(!f) return; w+=o.q; r+=o.q*f.rho; m+=o.q*f.mu; pv=Math.max(pv,f.pv); });
+        if(!(w>0)) continue; const n={rho:r/w, mu:m/w, pv}, old=c[j]; ch=Math.max(ch, old ? Math.abs(old.rho-n.rho)/n.rho+Math.abs(old.mu-n.mu)/n.mu+Math.abs(old.pv-n.pv) : 1); c[j]=n; }
+      if(ch<1e-13) break; }
+    els.forEach((e,i)=>{ const q=xq[iE+i], f=c[q>=0?e.a:e.b]; if(f && Math.abs(q)>Q0) fr[e.n.id]=f; });
+    srcs.forEach((s,i)=>{ if(xq[iS+i]<-Q0 && c[s.pn]) fr[s.n.id]=c[s.pn]; });
+    snks.forEach(s=>{ if(c[s.pn]) fr[s.n.id]=c[s.pn]; });
+    nodes.forEach(n=>{ if(MERGE.has(n.type)){ const f=c[unitPn(n)]; if(f) fr[n.id]=f; } });
     return fr;
   }
-  let fr=props(null); els.forEach(e=>{ e.rho=fr[e.n.id].rho; e.mu=fr[e.n.id].mu; e.pv=fr[e.n.id].pv; });
+  let fr=props(null); const setF=()=>{ allEls.forEach(e=>{ const f=fr[e.n.id]; e.rho=f.rho; e.mu=f.mu; e.pv=f.pv; }); allB.forEach(b=>{ b.rho=fr[b.n.id].rho; }); }; setF();
 
-  // ---- 7. equations
+  // ---- 8. equations
   const nEq=NE+NP+specs.length+splitEqs.length;
+  const vp=(b,q)=>{ const v=Math.abs(q)/3600/(Math.PI*b.D*b.D/4e6); return b.rho*v*v/2000; };   // velocity pressure at a boundary, kPa
+  const isFixCv=e=>e.n.type==='cv' && (!e.n.p.cvMode || e.n.p.cvMode==='fixed');
+  // one element equation; a fixed-Cv valve passes no more flow once ΔP reaches the choked limit
+  function rE(e, pa, pb, q, f){ const h=elemDetail(e,q,f).h; let dp=pa-pb; if(isFixCv(e) && dp>0 && !EASY) dp=Math.min(dp, Math.max(1e-9, chokeLimit(e,pa,q,Patm))); return dp-h; }
   function F(x){
     const r=new Array(nEq); let k=0;
-    for(let i=0;i<NE;i++){ const e=els[i]; r[k++] = x[e.a]-x[e.b]-elemDetail(e, x[iE+i], e.xf!=null?x[e.xf]:0).h; }
+    for(let i=0;i<NE;i++){ const e=els[i]; r[k++]=rE(e, x[e.a], x[e.b], x[iE+i], e.xf!=null?x[e.xf]:0); }
     const m=new Array(NP).fill(0);
     for(let i=0;i<NE;i++){ const e=els[i], q=x[iE+i]; m[e.b]+=q; m[e.a]-=q; }
     srcs.forEach((s,i)=>m[s.pn]+=x[iS+i]); snks.forEach((s,i)=>m[s.pn]-=x[iW+i]);
-    for(let j=0;j<NP;j++) r[k++]=m[j];
-    for(const sp of specs) r[k++]=x[sp.i]-sp.v;
-    for(const se of splitEqs) r[k++]=se.f(x);
+    for(let j=0;j<NP;j++) r[k++]=deadP.has(j) ? x[j] : m[j];
+    for(const sp of specs) r[k++]=x[sp.i]-(sp.b?vp(sp.b,x[sp.iq]):0)-sp.v;
+    for(const se of splitEqs) r[k++]=se.t.reduce((s,[i,c])=>s+c*x[i],0)-se.v;
     return r;
+  }
+  // Jacobian built row by row: each element depends only on its own two pressures, flow and found value
+  function jac(x){
+    const J=Array.from({length:nEq},()=>new Float64Array(N)); let k=0;
+    const st=v=>1e-6*Math.max(1,Math.abs(v));
+    for(let i=0;i<NE;i++,k++){ const e=els[i], pa=x[e.a], pb=x[e.b], q=x[iE+i], f=e.xf!=null?x[e.xf]:0, r0=rE(e,pa,pb,q,f), row=J[k];
+      if(isFixCv(e)){ const ha=st(pa), hb=st(pb); row[e.a]+=(rE(e,pa+ha,pb,q,f)-r0)/ha; row[e.b]+=Math.min(-1e-4,(rE(e,pa,pb+hb,q,f)-r0)/hb); }   // a choked valve does not respond to P2: keep a very small slope so the matrix can be solved
+      else { row[e.a]+=1; row[e.b]-=1; }
+      const hq=st(q); row[iE+i]+=(rE(e,pa,pb,q+hq,f)-r0)/hq;
+      if(e.xf!=null){ const hf=st(f); row[e.xf]+=(rE(e,pa,pb,q,f+hf)-r0)/hf; } }
+    const mb=k; for(let j=0;j<NP;j++) if(deadP.has(j)) J[mb+j][j]=1;
+    for(let i=0;i<NE;i++){ const e=els[i]; J[mb+e.b][iE+i]+=1; J[mb+e.a][iE+i]-=1; }
+    srcs.forEach((s,i)=>{ J[mb+s.pn][iS+i]+=1; }); snks.forEach((s,i)=>{ J[mb+s.pn][iW+i]-=1; });
+    k+=NP;
+    for(const sp of specs){ const row=J[k++]; row[sp.i]+=1; if(sp.b){ const q=x[sp.iq], h=st(q); row[sp.iq]-=(vp(sp.b,q+h)-vp(sp.b,q))/h; } }
+    for(const se of splitEqs){ const row=J[k++]; se.t.forEach(([i,c])=>row[i]+=c); }
+    return J;
   }
   // starting point
   const fixedQ=specs.filter(sp=>sp.i>=iS && sp.i<iF).map(sp=>Math.abs(sp.v)).filter(v=>v>0);
   const q0 = fixedQ.length ? Math.max(...fixedQ) : 10;
   const fixedP=specs.filter(sp=>sp.isP).map(sp=>sp.v);
   const p0 = fixedP.length ? fixedP.reduce((a,b)=>a+b,0)/fixedP.length : 0;
-  let x=new Array(N).fill(0);
-  for(let i=0;i<NP;i++) x[i]=p0;
-  for(let i=iE;i<iF;i++) x[i]=q0;
-  finds.forEach(e=>x[e.xf]= e.n.type==='pump' ? 20 : e.n.type==='orifice' ? 20 : 50);
-  specs.forEach(sp=>x[sp.i]=sp.v);
   const norm=r=>Math.sqrt(r.reduce((s,v)=>s+v*v,0)), maxa=r=>r.reduce((s,v)=>Math.max(s,Math.abs(v)),0);
-  let iters=0, ok=false, singular=false, r=F(x);
-  for(let pass=0; pass<6; pass++){
-    let nr=norm(r);
+  let x, iters=0, ok=false, singular=false, mixBad=null, r;
+  const start=(qs)=>{ x=new Array(N).fill(0); for(let i=0;i<NP;i++) x[i]=deadP.has(i)?0:p0; for(let i=iE;i<iF;i++) x[i]=qs;
+    if(anyShut){ els.forEach((e,i)=>{ if(e.zero) x[iE+i]=0; }); srcs.forEach((s,i)=>{ if(s.noQ) x[iS+i]=0; }); snks.forEach((s,i)=>{ if(s.noQ) x[iW+i]=0; }); }
+    finds.forEach(e=>x[e.xf]= e.n.type==='pump' ? 20 : e.n.type==='orifice' ? 20 : 50);
+    specs.forEach(sp=>x[sp.i]=sp.v); r=F(x); };
+  // Newton steps with step halving until every equation is met to 1e-7
+  function newton(){ let nr=norm(r); ok=false; singular=false;
     for(let it=0; it<100; it++){
-      if(maxa(r)<1e-7){ ok=true; break; }
+      if(maxa(r)<1e-7){ ok=true; return; }
       iters++;
-      const J=Array.from({length:nEq},()=>new Array(N));
-      for(let j=0;j<N;j++){ const h=1e-6*Math.max(1,Math.abs(x[j])); const xj=x[j]; x[j]=xj+h; const rj=F(x); x[j]=xj; for(let i=0;i<nEq;i++) J[i][j]=(rj[i]-r[i])/h; }
-      const dx=linsolve(J, r.map(v=>-v));
-      if(!dx){ singular=true; break; }
+      const dx=linsolve(jac(x), r.map(v=>-v));
+      if(!dx){ singular=true; return; }
       let lam=1, xn, rn, nn;
       for(let t=0;t<12;t++){ xn=x.map((v,i)=>v+lam*dx[i]); rn=F(xn); nn=norm(rn); if(isFinite(nn) && nn<nr) break; lam/=2; }
-      if(!isFinite(nn)){ break; }
+      if(!isFinite(nn)) return;
       x=xn; r=rn; nr=nn;
-      if(maxa(r)<1e-7){ ok=true; break; }
     }
-    if(!ok || singular) break;
-    const fr2=props(x); let ch=0;
-    els.forEach(e=>{ const f=fr2[e.n.id]; ch=Math.max(ch, Math.abs(f.rho-e.rho)/e.rho, Math.abs(f.mu-e.mu)/e.mu); e.rho=f.rho; e.mu=f.mu; e.pv=f.pv; });
-    fr=fr2;
-    if(ch<1e-9) break;
-    ok=false; r=F(x);
+    ok=maxa(r)<1e-7; }
+  // Other starting points are used only if the first one does not converge. The last ones first solve an easier
+  // problem (check valves that leak, valves that do not choke), then the real one from that result.
+  for(const [qs,easy] of [[q0,0],[q0/10,0],[q0*4,0],[q0,1],[q0/10,1],[q0*4,1]]){
+    start(qs); fr=props(null); setF(); r=F(x);
+    if(easy){ for(const k of [1e3,1e6]){ EASY=k; r=F(x); newton(); if(!ok) break; } EASY=0; r=F(x); }
+    for(let pass=0; pass<=60; pass++){
+      newton();
+      if(!ok || singular) break;
+      // mixed fluid properties depend on the flows, so repeat until they stop changing (half steps if that takes long)
+      const fr2=props(x); let ch=0, who=null;
+      els.forEach(e=>{ const f=fr2[e.n.id], c=Math.max(Math.abs(f.rho-e.rho)/e.rho, Math.abs(f.mu-e.mu)/e.mu); if(c>ch){ ch=c; who=e.n.id; } });
+      if(pass===60){ mixBad=who; break; }   // no settled answer: keep this solution and say so
+      if(pass>12) Object.keys(fr2).forEach(k=>{ fr2[k]={rho:(fr2[k].rho+fr[k].rho)/2, mu:(fr2[k].mu+fr[k].mu)/2, pv:fr2[k].pv}; });
+      fr=fr2; setF();
+      if(ch<1e-9) break;
+      ok=false; r=F(x);
+    }
+    if(ok) break;
   }
-  if(singular){ add('e',null,'The equations cannot be solved as set up. A common cause is two fixed flows on the same line that disagree (for example a Source flow and a flow-control valve setpoint), flows that do not add up, or a Splitter outlet with no route to a Sink.'); return out(false,'Could not solve. See Checks.'); }
+  // no solution: see whether one control valve setpoint is the reason, and say which
+  if(!ok && !set._wo && !set._sys) for(const e of els){ const p=e.n.p; if(e.n.type!=='cv' || !['pdown','pup','flow'].includes(p.cvMode) || e.noFind) continue;
+    const m2=JSON.parse(JSON.stringify(model)), v=m2.nodes.find(z=>z.id===e.n.id).p; v.cvMode='fixed'; v.Cv=+p.Cvr>0?+p.Cvr:1e5; v.FL=1;
+    const r2=solve(m2, Object.assign({},set,{_wo:true})); if(!r2.ok) continue; const w=r2.res[e.n.id];
+    add('e',e.n.id,`The setpoint of this valve (${p.cvMode==='flow'?fq('Q',+p.Qset,2):fq('Pg',+p.Pset,1)}) cannot be held. Fully open, it would pass ${fq('Q',w.Q,2)} with ${fq('Pg',w.Pin,1)} before it and ${fq('Pg',w.Pout,1)} after it.`);
+    return out(false,'A control valve setpoint cannot be held. See Checks.'); }
+  if(!ok && singular){ add('e',null,'The equations cannot be solved as set up. A common cause is two fixed flows on the same line that disagree (for example a Source flow and a flow-control valve setpoint), flows that do not add up, a pressure setpoint that a choked valve cannot feed, or a Splitter outlet with no route to a Sink.'); return out(false,'Could not solve. See Checks.'); }
   if(!ok){ add('e',null,`No solution found after ${iters} iterations. Check for fixed pressures that cannot be reached, or flows close to zero.`); return out(false,'Did not converge. See Checks.'); }
 
-  // ---- 8. results
-  const vmax=+set.vmax, vmin=+set.vmin;
-  els.forEach((e,i)=>{ const n=e.n, q=x[iE+i], d=elemDetail(e,q,e.xf!=null?x[e.xf]:0);
-    Object.assign(res[n.id], d, {Q:q, D:e.Din, Dout:e.Dout, rho:e.rho, mu:e.mu, Pin:x[e.a], Pout:x[e.b], dP:d.h, vePct: d.v>0 ? d.v/erosional(e.rho, +set.C||100)*100 : 0});
-    const rr=res[n.id];
+  if(mixBad) add('e',mixBad,'Two different fluids meet here, and the direction of flow in this line depends on which fluid fills it. There is no single steady answer, so do not rely on these results. A check valve in this line usually settles it.');
+
+  // ---- 9. results
+  const vmax=+set.vmax, vmin=+set.vmin, C14=+set.C>0?+set.C:100, QT=0.005; // QT: flows smaller than this (m3/h) count as no flow
+  const PV=i=>deadP.has(i)?null:x[i];
+  allEls.filter(e=>e.shut||e.dead).forEach(e=>{ const Pin=PV(e.a), Pout=PV(e.b);
+    Object.assign(res[e.n.id],{shut:e.shut, dead:e.dead, Q:0, v:0, Re:0, D:e.Din, Dout:e.Dout, rho:e.rho, mu:e.mu, Pin, Pout, dP:Pin!=null&&Pout!=null?Pin-Pout:null, dPfric:0, dPfit:0, dPstat:0, dPoth:0, dPpump:0}); });
+  els.forEach((e,i)=>{ const n=e.n, q=x[iE+i], d=elemDetail(e,q,e.xf!=null?x[e.xf]:0), choked0=isFixCv(e) && x[e.a]-x[e.b] > d.h+1e-6;
+    if(choked0){ d.dPoth=x[e.a]-x[e.b]; d.h=d.dPoth; }
+    const ve=erosional(e.rho,C14);
+    Object.assign(res[n.id], d, {Q:q, D:e.Din, Dout:e.Dout, rho:e.rho, mu:e.mu, Pin:x[e.a], Pout:x[e.b], dP:d.h, vePct: d.v>0 ? d.v/ve*100 : 0});
+    const rr=res[n.id], pv=e.pv||0;
+    if(set._sys) return;
     if(d.chkShut) add('w',n.id,'The check valve in this segment is shut: flow would otherwise run backwards here.');
-    else if(q < -1e-6) add('w',n.id,`Flow runs backwards here (${fq('Q',q,2)}). A pump in a parallel branch can push flow back this way; add a check valve to this segment to stop it. Otherwise check the fixed pressures and flows.`);
+    else if(q < -QT) add('w',n.id,`Flow runs backwards here (${fq('Q',q,2)}). A pump in a parallel branch can push flow back this way; add a check valve to this segment to stop it. Otherwise check the fixed pressures and flows.`);
     if(n.type==='segment'){
       if(d.Re>RE_LAM && d.Re<4000) add('w',n.id,`Re = ${Math.round(d.Re)}: transition zone. The friction factor is uncertain here; the app uses the turbulent (Colebrook) value, which is the higher one.`);
       if(vmax>0 && d.v>vmax) add('w',n.id,`Velocity ${fq('v',d.v,2)} is above the ${fq('v',vmax,2)} limit.`);
       if(vmin>0 && d.v>0 && d.v<vmin) add('w',n.id,`Velocity ${fq('v',d.v,2)} is below the ${fq('v',vmin,2)} minimum.`);
+      if(rr.vePct>100) add('w',n.id,`Velocity ${fq('v',d.v,2)} is above the API RP 14E erosional velocity, ${fq('v',ve,2)} with C = ${C14}.`);
+      if(hasV(n.p.hp)){ // pressure at a high point inside the segment; with no distance entered the worst end is taken
+        const loss=d.dPfric+d.dPfit, part=hasV(n.p.hpx)&&+n.p.L>0 ? loss*(+n.p.hpx/+n.p.L) : Math.max(0,loss);
+        rr.Php=rr.Pin - e.rho*G*(+n.p.hp)/1000 - part - e.rho*d.v*d.v/2000;
+        if(rr.Php+Patm<pv) add('e',n.id,`At the high point the pressure falls to ${fq('Pa',rr.Php+Patm,2)}, below the vapour pressure (${fq('Pa',pv,2)}). The liquid will flash and the line can separate there.`);
+        else if(rr.Php<-0.01) add('w',n.id,`The high point is under vacuum (${fq('Pg',rr.Php,1)}).`); }
     }
-    if(n.type==='orifice' && n.p.spec==='find'){
+    if(n.type==='orifice' && n.p.spec==='find' && !e.noFind){
       const need=d.dPfit, h1=hyd(Math.abs(q),e.Din,e.rho,e.mu), vh=h1.vh/1000, t=+n.p.t||0, Kt = vh>0 ? need/vh : 0;
       const Kb=b=>orificeK(b,h1.Re,e.Din,t);
       if(need<=0) add('e',n.id,`The orifice would have to add ${fq('dP',-need,1)}. A plate cannot; lower the required pressure or flow.`);
@@ -665,37 +861,42 @@ function solve(model, set){
       else if(Kt<Kb(0.995)) add('w',n.id,`Only ${fq('dP',need,2)} is needed. That is less than a plate with a bore of 99.5% of the pipe ID gives, so no orifice is needed.`);
       else { let lo=0.02, hi=0.995; for(let i=0;i<80;i++){ const mid=(lo+hi)/2; if(Kb(mid)>Kt) lo=mid; else hi=mid; } const b=(lo+hi)/2; res[n.id].beta=b; res[n.id].bore=b*e.Din; res[n.id].K=Kt; }
     }
-    const Patm = isFinite(+set.Patm)&&+set.Patm>0 ? +set.Patm : 101.325, pv=e.pv||0;
-    if(n.type==='cv'){ const p=n.p, mode=p.cvMode||'fixed', Qa=Math.abs(q), SG=e.rho/RHO_W15, dP=d.dPoth, Cvr=+p.Cvr;
-      let unreachable=false;
+    let flashed=false;
+    if(n.type==='orifice' && rr.beta>0 && d.v>0 && q>0){ rr.Pjet=orificeJet(rr.Pin-e.rho*d.v*d.v/2000, e.rho, d.v, rr.beta);
+      const Ps=rr.Pout-e.rho*d.v*d.v/2000;
+      if(Ps+Patm<pv){ flashed=true; add('e',n.id,`Flashing: outlet static pressure ${fq('Pa',Ps+Patm,1)} is below the vapour pressure ${fq('Pa',pv,2)}.`); }
+      else if(rr.Pjet+Patm<=pv) add('e',n.id,`Cavitation: the pressure in the orifice jet falls to the vapour pressure (${fq('Pa',pv,2)}), then recovers. The plate will be damaged and the flow is less than shown. Split the drop over two or more plates.`); }
+    if(n.type==='cv' && !e.noFind){ const p=n.p, mode=p.cvMode||'fixed', Qa=Math.abs(q), SG=e.rho/RHO_W15, dP=d.dPoth, Cvr=+p.Cvr;
+      let unreachable=false; const lim=q>0 ? chokeLimit(e,rr.Pin,q,Patm) : null; rr.FL=+p.FL>0?+p.FL:0.9; if(lim!=null) rr.dPchoked=lim;
+      rr.choked = q>0 && dP>0 && (mode==='fixed' ? choked0 : dP>=lim);
       if(mode!=='fixed'){
-        if(dP<=0){ unreachable=true; add('e',n.id, mode==='find' ? `The valve would have to add ${fq('dP',-dP,1)}. A valve cannot do that; raise the pump head or lower the required pressure.`
+        if(dP<=0 && Qa>QT){ unreachable=true; add('e',n.id, mode==='find' ? `The valve would have to add ${fq('dP',-dP,1)}. A valve cannot do that; raise the pump head or lower the required pressure.`
             : `The setpoint cannot be reached: the valve would have to add ${fq('dP',-dP,1)}.`); }
-        else rr.Cv = CV_K*Qa*Math.sqrt(SG/dP); }
+        else if(dP>0){ const u=rr.choked?Math.max(0,lim):dP; rr.Cv = u>0 ? CV_K*Qa*Math.sqrt(SG/u) : null; } }   // once choked, only the choked ΔP drives flow
       if(Cvr>0 && rr.Cv>0){ rr.cvPct = rr.Cv/Cvr*100;
-        if(mode!=='fixed' && rr.cvPct>100){ unreachable=true; add('e',n.id,`Needs Cv ${rr.Cv.toFixed(1)}, more than the rated Cv ${Cvr}. The setpoint cannot be held.`); }
-        else if(rr.cvPct>90) add('w',n.id,`Valve is at ${rr.cvPct.toFixed(0)}% of rated Cv: little margin left for control.`);
-        else if(rr.cvPct<10) add('w',n.id,`Valve is at ${rr.cvPct.toFixed(0)}% of rated Cv: control will be poor this far closed.`); }
+        if(mode!=='fixed' && rr.cvPct>100){ unreachable=true; add('e',n.id,`Needs ${fq('Cv',rr.Cv,1)}, more than the rated ${fq('Cv',Cvr,1)}. The setpoint cannot be held.`); }
+        else if(rr.cvPct>90) add('w',n.id,`Valve is at ${rr.cvPct.toFixed(0)}% of its rated coefficient: little margin left for control.`);
+        else if(rr.cvPct<10) add('w',n.id,`Valve is at ${rr.cvPct.toFixed(0)}% of its rated coefficient: control will be poor this far closed.`); }
       if(unreachable && mode!=='fixed'){
         if(Cvr>0 && !set._wo){ const m2=JSON.parse(JSON.stringify(model)); const vn=m2.nodes.find(z=>z.id===n.id); vn.p.cvMode='fixed'; vn.p.Cv=Cvr;
           const r2=solve(m2, Object.assign({},set,{_wo:true}));
-          if(r2.ok){ const w=r2.res[n.id]; rr.wideOpen={Q:w.Q, Pin:w.Pin, Pout:w.Pout}; add('w',n.id,`Wide open at rated Cv ${Cvr}: ${fq('Q',w.Q,2)} through the valve, ${fq('Pg',w.Pin,1)} in, ${fq('Pg',w.Pout,1)} out.`); }
+          if(r2.ok){ const w=r2.res[n.id]; rr.wideOpen={Q:w.Q, Pin:w.Pin, Pout:w.Pout}; add('w',n.id,`Wide open at rated ${fq('Cv',Cvr,1)}: ${fq('Q',w.Q,2)} through the valve, ${fq('Pg',w.Pin,1)} in, ${fq('Pg',w.Pout,1)} out.`); }
           else add('w',n.id,'The wide-open case could not be solved either. Check the rest of the diagram.'); }
-        else if(!(Cvr>0)) add('w',n.id,'Enter the rated Cv to see what the line does with the valve wide open.'); }
-      if(Qa>0 && dP>0 && rr.Pin!=null){ const FL=+p.FL>0?+p.FL:0.9, P1=rr.Pin+Patm, FF=0.96-0.28*Math.sqrt(Math.max(0,pv)/PC_WATER);
-        rr.dPchoked = FL*FL*(P1-FF*pv); rr.FL=FL;
-        const vo=d.v>0?d.v:0, Ps=rr.Pout-e.rho*vo*vo/2000;
-        if(Ps+Patm < pv) add('e',n.id,`Flashing: outlet static pressure ${fq('Pa',Ps+Patm,1)} is below the vapour pressure ${fq('Pa',pv,2)}.`);
-        else if(dP >= rr.dPchoked) add('e',n.id,`Choked flow (IEC 60534): ΔP ${fq('dP',dP,1)} is at or above the choked limit ${fq('dP',rr.dPchoked,1)} (F_L ${FL}). The valve will cavitate and the Cv equation no longer holds.`); }
+        else if(!(Cvr>0)) add('w',n.id,'Enter the rated coefficient to see what the line does with the valve wide open.'); }
+      if(Qa>0 && dP>0){ const Ps=rr.Pout-e.rho*d.v*d.v/2000;
+        if(Ps+Patm < pv){ flashed=true; add('e',n.id,`Flashing: outlet static pressure ${fq('Pa',Ps+Patm,1)} is below the vapour pressure ${fq('Pa',pv,2)}.`); }
+        if(rr.choked) add('e',n.id,`Choked flow (IEC 60534): ΔP ${fq('dP',dP,1)} is at or above the choked limit ${fq('dP',lim,1)} (F_L ${rr.FL}). The valve will ${flashed?'flash':'cavitate'}. ${mode==='fixed'?`Flow is held at ${fq('Q',Qa,2)}; more pressure drop adds no flow.`:'The coefficient shown is based on the choked limit.'}`); }
     }
-    if(n.type==='pump'){ const p=n.p, H=d.H, Qa=Math.abs(q);
+    if(n.type==='pump' && !e.noFind){ const p=n.p, H=d.H, Qa=Math.abs(q), s=pumpSpeed(p);
       if(p.hMode==='find' && H<0) add('w',n.id,`Head comes out negative (${fq('H',H,2)}): this line needs no pump.`);
       rr.Hop=H; rr.dPdiff=-d.dPpump;
       rr.Phyd = Qa/3600*rr.dPdiff; // kW
-      const eta=+p.eff>0 ? +p.eff/100 : null;
-      if(eta){ rr.Pshaft=rr.Phyd/eta; const mg = rr.Pshaft<=22?1.25:rr.Pshaft<=55?1.15:1.10; rr.motorEach = IEC_MOTORS.find(m=>m>=rr.Pshaft*mg) || null; rr.motorMargin=mg; }
-      const s=(+p.speed||100)/100, Qr=+p.Qr;
-      if(Qr>0){ const qp = p.hMode==='curve' ? Qa/s : Qa; rr.pctRated = qp/Qr*100;
+      rr.eff=pumpEff(p,Qa);
+      if(rr.eff!=null && Qa>QT){ if(rr.eff>0){ rr.Pshaft=rr.Phyd/(rr.eff/100); const mg = rr.Pshaft<=22?1.25:rr.Pshaft<=55?1.15:1.10; rr.motorEach = IEC_MOTORS.find(m=>m>=rr.Pshaft*mg) || null; rr.motorMargin=mg; }
+        else add('w',n.id,'The efficiency curve gives no value at this flow, so no power is shown.'); }
+      const Qr=+p.Qr;
+      if(!e.zero && Qa<=QT) add('w',n.id,'This pump delivers no flow: the pressure after it is higher than it can reach.');
+      else if(Qr>0 && !e.zero){ rr.pctRated = Qa/s/Qr*100;
         if(rr.pctRated<70 || rr.pctRated>120) add('w',n.id,`The pump runs at ${rr.pctRated.toFixed(0)}% of rated flow, outside 70–120%.`); }
       if(p.hMode==='curve'){ const qp=q/s; if(qp>+p.Qx) add('w',n.id,`The pump is past the runout flow on its curve (${fq('Q',qp,1)} > ${fq('Q',+p.Qx,1)} at rated speed); the curve is being extrapolated.`);
         if(H<=0) add('e',n.id,'The pump curve gives no head at this flow. The pump is past the end of its curve.'); }
@@ -703,35 +904,62 @@ function solve(model, set){
       // (static + velocity pressure). NPSHa is total head above vapour pressure, so no velocity head is added here.
       rr.NPSHa = (rr.Pin + Patm - pv)*1000/(e.rho*G);
       rr.PinStatic = rr.Pin - (d.v>0 ? e.rho*d.v*d.v/2000 : 0);
-      const nr=parseFloat(p.NPSHr);
-      if(isFinite(nr) && nr>0){ rr.NPSHmargin = rr.NPSHa-nr;
+      const nr=pumpNPSHr(p,Qa); rr.NPSHr=nr;
+      if(nr>0){ rr.NPSHmargin = rr.NPSHa-nr;
         if(rr.NPSHmargin<0) add('e',n.id,`NPSH available ${fq('H',rr.NPSHa,2)} is below NPSH required ${fq('H',nr,2)}. The pump will cavitate.`);
         else if(rr.NPSHmargin<1) add('w',n.id,`NPSH margin is only ${fq('H',rr.NPSHmargin,2)} (available ${fq('H',rr.NPSHa,2)}, required ${fq('H',nr,2)}).`); }
     }
-    { const Do=e.Dout>0?e.Dout:e.Din, vo = Do>0 ? Math.abs(q)/3600/(Math.PI*Do*Do/4e6) : 0, Ps = rr.Pout - e.rho*vo*vo/2000;
-      if(Ps + Patm < pv) add('e',n.id,`Static pressure falls to ${fq('Pa',Ps+Patm,2)}, below the vapour pressure (${fq('Pa',pv,2)}). The liquid will flash here.`);
+    { const Do=e.Dout>0?e.Dout:e.Din, vo = Do>0 ? Math.abs(q)/3600/(Math.PI*Do*Do/4e6) : 0, Ps = rr.Pout - e.rho*vo*vo/2000; rr.PoutStatic=Ps;
+      if(Ps + Patm < pv){ if(!flashed) add('e',n.id,`Static pressure falls to ${fq('Pa',Ps+Patm,2)}, below the vapour pressure (${fq('Pa',pv,2)}). The liquid will flash here.`); }
       else if(rr.Pout < -90) add('e',n.id,`Pressure falls to ${fq('Pg',rr.Pout,1)}, close to full vacuum.`);
       else if(rr.Pout < -0.01 && rr.Pin >= -0.01) add('w',n.id,`Pressure drops below atmospheric here (${fq('Pg',rr.Pout,1)}).`); }
   });
-  srcs.forEach((s,i)=>Object.assign(res[s.n.id],{Q:x[iS+i], P:x[s.pn], Pout:x[s.pn], rho:+s.n.p.rho}));
-  snks.forEach((s,i)=>{ const rr=Object.assign(res[s.n.id],{Q:x[iW+i], P:x[s.pn], Pin:x[s.pn], rho:fr[s.n.id].rho});
-    const pm=s.n.p.Pmin; if(s.n.p.pMode!=='fixed' && pm!=='' && pm!=null && isFinite(+pm)){ rr.margin=rr.P-(+pm); if(rr.margin<-1e-9) add('e',s.n.id,`Arrives at ${fq('Pg',rr.P,2)}, ${fq('dP',-rr.margin,2)} short of the ${fq('Pg',+pm,1)} minimum.`); }
-    if(x[iW+i] < -1e-6) add('w',s.n.id,`Flow comes out of this Sink (${fq('Q',x[iW+i],2)}). Check the fixed pressures.`); });
+  if(set._sys) return {ok:true, res, iters};
+  // boundary pressures: total at a tank, static at a point in a pipe
+  const bP=(b,q)=>b.n.p.bt==='pipe'&&b.D>0 ? x[b.pn]-vp(b,q) : x[b.pn];
+  allB.filter(b=>b.dead).forEach(b=>Object.assign(res[b.n.id],{Q:0, P:null, Pin:null, Pout:null, rho:b.rho, dead:true}));
+  srcs.forEach((s,i)=>{ const q=x[iS+i], P=bP(s,q); Object.assign(res[s.n.id],{Q:q, P, Pout:P, Ptot:x[s.pn], rho:+s.n.p.rho}); if(q < -QT) add('w',s.n.id,`Flow runs into this Source (${fq('Q',q,2)}). Check the fixed pressures.`); });
+  snks.forEach((s,i)=>{ const q=x[iW+i], P=bP(s,q), rr=Object.assign(res[s.n.id],{Q:q, P, Pin:P, Ptot:x[s.pn], rho:s.rho});
+    const pm=s.n.p.Pmin; if(s.n.p.pMode!=='fixed' && hasV(pm)){ rr.margin=rr.P-(+pm); if(rr.margin<-1e-9) add('e',s.n.id,`Arrives at ${fq('Pg',rr.P,2)}, ${fq('dP',-rr.margin,2)} short of the ${fq('Pg',+pm,1)} minimum.`); }
+    if(q < -QT) add('w',s.n.id,`Flow comes out of this Sink (${fq('Q',q,2)}). Check the fixed pressures.`); });
   const lres={};
-  links.forEach(l=>{ const ref=linkRef(l); lres[l.id]={Q: ref!=null?x[ref]:null, P:x[pn(l)], D:null}; });
-  links.forEach(l=>{ const f=byId[l.from]; if(ELEM.has(f.type)) lres[l.id].D=els[eIdx[f.id]].Dout; else { const t=byId[l.to]; if(ELEM.has(t.type)) lres[l.id].D=els[eIdx[t.id]].Din; } });
-  nodes.filter(n=>MERGE.has(n.type)).forEach(n=>{ const qin=inL[n.id].reduce((s,l)=>s+(lres[l.id].Q||0),0); Object.assign(res[n.id],{Q:qin, P:x[unitPn(n)], Pin:x[unitPn(n)], Pout:x[unitPn(n)]});
+  links.forEach(l=>{ const ref=linkRef(l); lres[l.id]={Q: ref==null?null:ref===-1?0:x[ref], P:PV(pn(l)), D:null}; });
+  const elOf={}; allEls.forEach(e=>elOf[e.n.id]=e);
+  links.forEach(l=>{ const f=byId[l.from]; if(ELEM.has(f.type)) lres[l.id].D=elOf[f.id].Dout; else { const t=byId[l.to]; if(ELEM.has(t.type)) lres[l.id].D=elOf[t.id].Din; } });
+  nodes.filter(n=>MERGE.has(n.type)).forEach(n=>{ const qin=inL[n.id].reduce((s,l)=>s+(lres[l.id].Q||0),0), P=PV(unitPn(n)); Object.assign(res[n.id],{Q:qin, P, Pin:P, Pout:P});
     if(n.type==='combiner') res[n.id].inlets=inL[n.id].map(l=>({from:l.from, Q:lres[l.id].Q}));
     if(n.type==='splitter'){ res[n.id].outlets=outL[n.id].map(l=>({to:l.to, link:l.id, Q:lres[l.id].Q, frac: qin? (lres[l.id].Q||0)/qin : 0}));
-      const c=n._chk; if(c && !c.pct && !c.blanks.length){ const last=c.given[c.given.length-1]; const got=x[c.refs[last.i]]; if(Math.abs(got-last.v)>1e-3) add('e',n.id,`Outlet flows must add up to the inlet flow. ${name(c.outs[last.i].to)} gets ${fq('Q',got,2)}, not ${fq('Q',+last.v,2)}. Leave one outlet blank to take the rest.`); } }
+      const c=n._chk; if(c && !c.pct && !c.blanks.length && c.given.length){ const last=c.given[c.given.length-1]; const got=x[c.refs[last.i]]; if(Math.abs(got-last.v)>1e-3) add('e',n.id,`Outlet flows must add up to the inlet flow. ${name(c.outs[last.i].to)} gets ${fq('Q',got,2)}, not ${fq('Q',+last.v,2)}. Leave one outlet blank to take the rest.`); } }
     delete n._chk; });
   // elevations along the network
-  const zN=new Array(NP).fill(null), zSrc={};
-  const queue=[]; srcs.forEach(s=>{ if(zN[s.pn]==null){ zN[s.pn]=+s.n.p.z||0; queue.push(s.pn); } else if(Math.abs(zN[s.pn]-(+s.n.p.z||0))>0.01) add('w',s.n.id,'This Source elevation does not match the elevation reached through the pipework.'); });
-  while(queue.length){ const a=queue.shift(); els.forEach(e=>{ const dz = e.n.type==='segment' ? (+e.n.p.dz||0) : 0;
+  const zN=new Array(NP).fill(null);
+  const queue=[]; allB.filter(b=>b.src).forEach(s=>{ if(zN[s.pn]==null){ zN[s.pn]=+s.n.p.z||0; queue.push(s.pn); } else if(Math.abs(zN[s.pn]-(+s.n.p.z||0))>0.01) add('w',s.n.id,'This Source elevation does not match the elevation reached through the pipework.'); });
+  while(queue.length){ const a=queue.shift(); allEls.forEach(e=>{ const dz = e.n.type==='segment' ? (+e.n.p.dz||0) : 0;
       if(e.a===a){ const zb=zN[a]+dz; if(zN[e.b]==null){ zN[e.b]=zb; queue.push(e.b); } else if(Math.abs(zN[e.b]-zb)>0.01) add('w',e.n.id,`Elevations do not agree: this route reaches ${fq('L',zb,2)}, another reaches ${fq('L',zN[e.b],2)}.`); }
       else if(e.b===a && zN[e.a]==null){ zN[e.a]=zN[a]-dz; queue.push(e.a); } }); }
-  els.forEach(e=>{ res[e.n.id].zout=zN[e.b]; }); snks.forEach(s=>res[s.n.id].zout=zN[s.pn]); srcs.forEach(s=>res[s.n.id].zout=zN[s.pn]);
+  allEls.forEach(e=>{ res[e.n.id].zout=zN[e.b]; }); allB.forEach(b=>res[b.n.id].zout=zN[b.pn]);
+  // ---- 10. highest pressure with no flow (blocked line): highest Source upstream, no friction, plus the shutoff head of every running pump on the way
+  const EM={};
+  function upE(id){ if(id in EM) return EM[id]; EM[id]=null; let best=null, unk=false;
+    for(const l of inL[id]){ const u=byId[l.from]; let E=null;
+      if(u.type==='source'){ const r=res[u.id]; if(r.dead||r.Ptot==null) continue; E={v:r.Ptot+r.rho*G*(+u.p.z||0)/1000, pump:null}; }
+      else if(isShut(u)) continue;
+      else { E=upE(u.id); if(!E) continue;
+        if(u.type==='pump'){ const p=u.p, s=pumpSpeed(p), H = p.hMode==='curve' ? s*s*(+p.H0) : +p.Hso>0 ? +p.Hso : null;
+          E = H==null||E.unk ? {unk:E.unk||u.id} : {v:E.v+elOf[u.id].rho*G*H/1000, pump:u.id}; } }
+      if(E.unk){ unk=unk||E.unk; continue; } if(!best||E.v>best.v) best=E; }
+    return EM[id] = unk ? {unk} : best; }
+  const askSo=new Set();
+  allEls.forEach(e=>{ const n=e.n, rr=res[n.id], g=e.rho*G/1000;
+    if(n.type==='pump' && !e.shut){ const E=upE(n.id), p=n.p, s=pumpSpeed(p), H = p.hMode==='curve' ? s*s*(+p.H0) : +p.Hso>0 ? +p.Hso : null; if(E&&!E.unk&&H!=null&&zN[e.a]!=null) rr.Pso=E.v+g*H-g*zN[e.a]; }
+    if(n.type!=='segment') return; const E=upE(n.id), Pr=hasV(n.p.Pr)?+n.p.Pr:null;
+    if(E && !E.unk && zN[e.a]!=null){ rr.Pnf=E.v-g*Math.min(zN[e.a],zN[e.b]); rr.PnfPump=E.pump; }
+    if(Pr==null) return; rr.Pr=Pr;
+    const Po=Math.max(rr.Pin??-1e9, rr.Pout??-1e9);
+    if(Po>Pr) add('e',n.id,`The pressure reaches ${fq('Pg',Po,0)}, above the pipe rating of ${fq('Pg',Pr,0)}.`);
+    else if(rr.Pnf>Pr) add('w',n.id,`If the line is blocked, the pressure can reach ${fq('Pg',rr.Pnf,0)}${rr.PnfPump?` (shutoff pressure of ${name(rr.PnfPump)})`:''}, above the pipe rating of ${fq('Pg',Pr,0)}. Check that a relief valve protects it.`);
+    if(E && E.unk) askSo.add(E.unk); });
+  askSo.forEach(id=>add('w',id,'Enter the shutoff head of this pump to check the pipe ratings after it against its shutoff pressure.'));
   // solved values
   const solved=[];
   srcs.forEach(s=>{ const p=s.n.p, rr=res[s.n.id]; if(p.qMode==='solved') solved.push({id:s.n.id, f:'Q', what:'Flow', v:rr.Q, u:'m³/h'}); if(p.pMode==='solved') solved.push({id:s.n.id, f:'P', what:'Pressure', v:rr.P, u:'kPa g'}); });
@@ -740,10 +968,10 @@ function solve(model, set){
   els.forEach(e=>{ if(e.n.type==='pump' && e.n.p.hMode==='curve'){ const rr=res[e.n.id]; solved.push({id:e.n.id, f:'info', what:'Operating flow (curve)', v:rr.Q, u:'m³/h'}); solved.push({id:e.n.id, f:'info', what:'Operating head (curve)', v:rr.H, u:'m'}); } });
   finds.forEach(e=>{ const rr=res[e.n.id]; if(e.n.type==='pump') solved.push({id:e.n.id, f:'H', what:'Head', v:rr.H, u:'m'});
     else if(e.n.type==='orifice'){ if(rr.bore!=null) solved.push({id:e.n.id, f:'bore', what:'Bore diameter', v:rr.bore, u:'mm'}); solved.push({id:e.n.id, f:'dPor', what:'Orifice ΔP', v:rr.dPfit, u:'kPa'}); }
-    else { solved.push({id:e.n.id, f:'Cv', what:'Cv', v:rr.Cv, u:'US'}); solved.push({id:e.n.id, f:'dPcv', what:'Valve ΔP', v:rr.dPoth, u:'kPa'}); } });
-  // lines: each route from a Source to a Sink
+    else { solved.push({id:e.n.id, f:'Cv', what:'Valve coefficient', v:rr.Cv, u:'Cv'}); solved.push({id:e.n.id, f:'dPcv', what:'Valve ΔP', v:rr.dPoth, u:'kPa'}); } });
+  // lines: each open route from a Source to a Sink
   const paths=[];
-  srcs.forEach(s=>{ const walk=(id,trail)=>{ if(paths.length>300) return; const t=[...trail,id]; const o=outL[id]; if(!o.length){ paths.push(t); return; } o.forEach(l=>{ if(!t.includes(l.to)) walk(l.to,t); }); }; walk(s.n.id,[]); });
+  srcs.forEach(s=>{ const walk=(id,trail)=>{ if(paths.length>300) return; const t=[...trail,id]; if(res[id].shut||res[id].dead) return; const o=outL[id]; if(!o.length){ paths.push(t); return; } o.forEach(l=>{ if(!t.includes(l.to)) walk(l.to,t); }); }; walk(s.n.id,[]); });
   const lines=paths.map(path=>{
     const rs=path.filter(id=>ELEM.has(byId[id].type)).map(id=>res[id]);
     const sum=k=>rs.reduce((a,r)=>a+(r[k]||0),0);
@@ -755,9 +983,21 @@ function solve(model, set){
       dPstat:sum('dPstat'), dPdyn, dPoth:sum('dPoth'), dPpump:sum('dPpump'), total, head: total*1000/((last.rho||first.rho||998.2)*G),
       Pstart:first.P, Pend:last.P!=null?last.P:last.Pout, vmax:Math.max(0,...segs.map(r=>r.v||0)), kpa100:Math.max(0,...segs.map(r=>r.kpa100||0))};
   });
-  const order=[]; { const seen=new Set(); const st=srcs.map(s=>s.n.id); while(st.length){ const id=st.shift(); if(seen.has(id)) continue; seen.add(id); order.push(id); outL[id].forEach(l=>st.push(l.to)); } nodes.forEach(n=>{ if(!seen.has(n.id)) order.push(n.id); }); }
+  const order=[]; { const seen=new Set(); const st=srcAll.map(s=>s.id); while(st.length){ const id=st.shift(); if(seen.has(id)) continue; seen.add(id); order.push(id); outL[id].forEach(l=>st.push(l.to)); } nodes.forEach(n=>{ if(!seen.has(n.id)) order.push(n.id); }); }
   const resid=maxa(F(x));
   return out(true, `Solved in ${iters} iteration${iters===1?'':'s'}`, {lres, lines, solved, iters, order, resid});
+}
+// Head the network needs at one pump for each flow in qs. Control valves stay at their present opening, other found values stay as solved.
+function systemCurve(model, set, id, qs){
+  const m=JSON.parse(JSON.stringify(model)), r0=solve(m,Object.assign({},set)); if(!r0.ok) return null;
+  m.nodes.forEach(n=>{ const p=n.p, r=r0.res[n.id];
+    if(n.id===id){ p.hMode='find'; return; }
+    if(n.type==='cv' && p.cvMode && p.cvMode!=='fixed' && r.Cv>0){ p.cvMode='fixed'; p.Cv=r.Cv; }
+    if(n.type==='orifice' && p.spec==='find' && r.bore>0){ p.spec='bore'; p.d=r.bore; }
+    if(n.type==='pump' && p.hMode==='find'){ p.hMode='fixed'; p.H=r.H; } });
+  const pu=m.nodes.find(n=>n.id===id);
+  const pts=qs.map(q=>{ pu.p._qset=q; const r=solve(m,Object.assign({},set,{_sys:true})); return r.ok ? {q, H:r.res[id].H} : null; }).filter(Boolean);
+  return pts.length>=3 ? pts : null;
 }
 /*ENGINE-END*/
 
@@ -765,7 +1005,8 @@ function solve(model, set){
 const STEEL = {"10":{"350":342.9,"400":393.7,"450":444.5,"500":495.3,"550":546.3,"600":596.9},"10S":{"15":17.08,"20":22.48,"25":27.86,"32":36.66,"40":42.76,"50":54.76,"65":66.9,"80":82.8,"90":95.5,"100":108.2,"125":134.5,"150":161.5,"200":211.58,"250":264.72,"300":314.76,"350":346.04,"400":396.84,"450":447.64,"500":496.92,"600":596.9},"40":{"15":15.76,"20":20.96,"25":26.64,"32":35.08,"40":40.94,"50":52.48,"65":62.68,"80":77.92,"90":90.12,"100":102.26,"125":128.2,"150":154.08,"200":202.74,"250":254.56,"300":303.28,"350":333.34,"400":381,"450":428.66,"500":477.82,"600":574.64},"40S":{"15":15.76,"20":20.96,"25":26.64,"32":35.08,"40":40.94,"50":52.48,"65":62.68,"80":77.92,"90":90.12,"100":102.26,"125":128.2,"150":154.08,"200":202.74,"250":254.56,"300":304.86},"80":{"15":13.84,"20":18.88,"25":24.3,"32":32.5,"40":38.14,"50":49.22,"65":58.98,"80":73.66,"90":85.44,"100":97.18,"125":122.24,"150":146.36,"200":193.7,"250":242.92,"300":288.94,"350":317.5,"400":363.52,"450":409.54,"500":455.62,"550":501.84,"600":547.68},"80S":{"15":13.84,"20":18.88,"25":24.3,"32":32.5,"40":38.14,"50":49.22,"65":58.98,"80":73.66,"100":97.18,"125":122.26,"150":146.36,"200":193.7,"250":247.7,"300":298.5},"160":{"15":11.74,"20":15.58,"25":20.7,"32":29.5,"40":34.02,"50":42.82,"65":53.94,"80":66.64,"100":87.32,"125":109.54,"150":131.78,"200":173.08,"250":215.94,"300":257.26,"350":284.18,"400":325.42,"450":366.72,"500":407.98,"550":451.04,"600":490.52},"STD":{"15":15.76,"20":20.96,"25":26.64,"32":35.08,"40":40.94,"50":52.48,"65":62.68,"80":77.92,"90":90.12,"100":102.26,"125":128.2,"150":154.08,"200":202.74,"250":254.56,"300":304.84,"350":336.54,"400":387.34,"450":438.14,"500":488.94,"550":539.94,"600":590.54},"XS":{"15":13.84,"20":18.88,"25":24.3,"32":32.5,"40":38.14,"50":49.22,"65":58.98,"80":73.66,"90":85.44,"100":97.18,"125":122.24,"150":146.36,"200":193.7,"250":247.7,"300":298.5,"350":330.2,"400":381,"450":431.8,"500":482.6,"550":533.6,"600":584.2},"XXS":{"15":6.36,"20":11.06,"25":15.22,"32":22.8,"40":28,"50":38.16,"65":44.96,"80":58.42,"100":80.06,"125":103.2,"150":124.4,"200":174.64,"250":222.3,"300":273.1}};
 const PE_OD=[20,25,32,40,50,63,75,90,110,125,140,160,180,200,225,250,280,315,355,400,450,500,560,630,710,800];
 const PE_SDR=[6,7.4,9,11,13.6,17,21,26,33,41];
-const FLUIDS={ w15:{n:'Water 15 °C',rho:999.1,mu:1.138,T:15,Pv:1.705}, w20:{n:'Water 20 °C',rho:998.2,mu:1.002,T:20,Pv:2.339}, w25:{n:'Water 25 °C',rho:997.0,mu:0.890,T:25,Pv:3.169}, w40:{n:'Water 40 °C',rho:992.2,mu:0.653,T:40,Pv:7.385}, w60:{n:'Water 60 °C',rho:983.2,mu:0.467,T:60,Pv:19.946}, custom:{n:'Custom'} };
+const FLUIDS={ w15:{n:'Water 15 °C',rho:999.1,mu:1.138,T:15,Pv:1.705}, w20:{n:'Water 20 °C',rho:998.2,mu:1.002,T:20,Pv:2.339}, w25:{n:'Water 25 °C',rho:997.0,mu:0.890,T:25,Pv:3.169}, w40:{n:'Water 40 °C',rho:992.2,mu:0.653,T:40,Pv:7.385}, w60:{n:'Water 60 °C',rho:983.2,mu:0.467,T:60,Pv:19.946}, watT:{n:'Water, at the temperature below'}, custom:{n:'Custom'} };
+const isWater=k=>k!=='custom';
 const ROUGH=[[0.0015,'PVC / smooth PE'],[0.007,'PE / HDPE'],[0.015,'PE, conservative'],[0.045,'Commercial steel'],[0.15,'Galvanised / aged steel'],[0.26,'Cast iron']];
 const TYPES = {
   source:{label:'Source', sub:'Flow in', pre:'Source'},
@@ -789,13 +1030,13 @@ const PALETTE = [
 ];
 function defaults(type){
   switch(type){
-    case 'source': return {qMode:'fixed', Q:30, pMode:'fixed', P:0, fluid:'w20', rho:998.2, mu:1.002, T:20, Pv:2.339, z:0};
-    case 'sink': return {qMode:'solved', Q:'', pMode:'solved', P:'', Pmin:''};
-    case 'segment': return {L:100, allow:0, D:96.8, eps:0.015, dz:0, entr:'none', exit:false, fits:{ell90_lr:2}};
+    case 'source': return {bt:'tank', qMode:'fixed', Q:30, pMode:'fixed', P:0, fluid:'w20', rho:998.2, mu:1.002, T:20, Pv:2.339, z:0};
+    case 'sink': return {bt:'tank', qMode:'solved', Q:'', pMode:'solved', P:'', Pmin:''};
+    case 'segment': return {L:100, allow:0, D:96.8, eps:0.015, dz:0, entr:'none', exit:false, fits:{ell90_lr:2}, st:'open', Pr:'', hp:'', hpx:''};
     case 'splitter': return {bal:'fixed', mode:'pct'};
     case 'combiner': return {};
     case 'reducer': return {Dmode:'auto', D1:'', D2mode:'auto', D2:'', type:'conc', angle:30};
-    case 'pump': return {hMode:'fixed', H:30, H0:'', Qr:'', Hr:'', Qx:'', Hx:'', speed:100, eff:'', NPSHr:''};
+    case 'pump': return {st:'on', hMode:'fixed', H:30, H0:'', Qr:'', Hr:'', Qx:'', Hx:'', speed:100, eff:'', effx:'', NPSHr:'', NPSHrx:'', Hso:''};
     case 'cv': return {cvMode:'fixed', Cv:50, Qset:'', Pset:'', Cvr:'', FL:0.9};
     case 'orifice': return {spec:'bore', d:50, beta:0.7, t:''};
     case 'fixed': return {dP:10};
@@ -805,7 +1046,7 @@ function defaults(type){
   }
 }
 // values that can differ between cases; geometry is shared
-const CASEF={source:['qMode','Q','pMode','P','fluid','rho','mu','T','Pv'], sink:['qMode','Q','pMode','P','Pmin'], splitter:['bal','mode'], pump:['hMode','H','speed'], cv:['cvMode','Cv','Qset','Pset'], fixed:['dP']};
+const CASEF={source:['qMode','Q','pMode','P','fluid','rho','mu','T','Pv'], sink:['qMode','Q','pMode','P','Pmin'], splitter:['bal','mode'], pump:['st','hMode','H','speed'], segment:['st'], cv:['cvMode','Cv','Qset','Pset'], fixed:['dP']};
 // P&ID-style symbols in a 36×26 box
 const SYM = {
   source:'<circle cx="9" cy="13" r="7"/><path d="M16 13h18M29 8l5 5-5 5"/>',
@@ -829,12 +1070,12 @@ const nodeW=n=>(n.type==='splitter'||n.type==='combiner')?NWM:NW;
 
 /* ---------- state ---------- */
 const LS='lineHydraulics.v3';
-let S, sel=null, R=null, undoStack=[], tab='lines', stale=false, CMP=null, CMPstale=false;
+let S, sel=null, R=null, undoStack=[], redoStack=[], CLIP=null, selMode=false, tab='lines', stale=false, CMP=null, CMPstale=false;
 let view={x:40,y:40,k:1};
 function uid(){ return Math.random().toString(36).slice(2,9); }
 function defaultSettings(){ return {vmax:3.0, vmin:0, C:100, Patm:101.325}; }
 function unitPreset(){ const cur=presetUnits('si'); Object.assign(cur, S.set.units||{}); return Object.keys(UPRESETS).find(k=>{ const p=presetUnits(k); return Object.keys(UNITS).every(q=>p[q]===cur[q]); })||''; }
-function blank(){ return {v:3, nodes:[], links:[], set:defaultSettings(), cases:[{id:uid(), name:'Case 1', vals:null}], ci:0, auto:true}; }
+function blank(){ return {v:3, app:APP_VERSION, nodes:[], links:[], set:defaultSettings(), cases:[{id:uid(), name:'Case 1', vals:null}], ci:0, auto:true}; }
 function redSizes(n){ const p=n.p, ins=id=>S.links.filter(l=>l.to===id), outs=id=>S.links.filter(l=>l.from===id);
   const next=(id,seen)=>{ const ol=outs(id); if(ol.length!==1) return null; const t=nodeById(ol[0].to); if(!t||seen.has(t.id)) return null; seen.add(t.id);
     if(t.type==='segment') return +t.p.D>0?+t.p.D:null; if(t.type==='reducer'||t.type==='sink') return null; return next(t.id,seen); };
@@ -855,13 +1096,19 @@ function autoNameReducers(){
 function solveNow(){ R=solve(S,S.set); return R; }
 function nextName(type){ const pre=TYPES[type].pre, used=new Set(S.nodes.map(n=>n.name)); let i=1; while(used.has(`${pre} ${i}`)) i++; return `${pre} ${i}`; }
 function captureCase(){ const vals={n:{},l:{}}; S.nodes.forEach(n=>{ const f=CASEF[n.type]; if(f){ vals.n[n.id]={}; f.forEach(k=>vals.n[n.id][k]=n.p[k]); } }); S.links.forEach(l=>{ if(l.split!=null) vals.l[l.id]=l.split; }); return vals; }
-function loadCase(vals){ if(!vals) return; S.nodes.forEach(n=>{ const v=vals.n[n.id]; if(v) Object.assign(n.p, JSON.parse(JSON.stringify(v))); });
+function loadCase(vals){ if(!vals) return; S.nodes.forEach(n=>{ const v=vals.n[n.id]; if(v) Object.assign(n.p, JSON.parse(JSON.stringify(v)));
+    if(n.type==='segment') n.p.st=(v&&v.st)||'open'; if(n.type==='pump') n.p.st=(v&&v.st)||'on'; });   // a case saved without this value: open, running
   S.links.forEach(l=>{ const f=nodeById(l.from); if(f&&f.type==='splitter'){ if(l.id in vals.l) l.split=vals.l[l.id]; else delete l.split; } }); }
 function syncCase(){ if(S.cases&&S.cases[S.ci]) S.cases[S.ci].vals=captureCase(); }
 function save(){ try{ syncCase(); localStorage.setItem(LS, JSON.stringify({S,view})); }catch(e){} }
 function loadLS(){ try{ const t=localStorage.getItem(LS); if(!t) return null; const o=JSON.parse(t); if(o&&o.S&&o.S.v===3&&Array.isArray(o.S.nodes)){ if(o.view) view=o.view; return o.S; } }catch(e){} return null; }
-function pushUndo(){ syncCase(); undoStack.push(JSON.stringify(S)); if(undoStack.length>80) undoStack.shift(); }
-function undo(){ if(!undoStack.length) return; S=JSON.parse(undoStack.pop()); if(sel && !findSel()) sel=null; buildCaseSel(); changed(true); }
+function snapS(){ syncCase(); return JSON.stringify(S); }
+function pushUndo(){ const t=snapS(); if(undoStack[undoStack.length-1]!==t) undoStack.push(t); if(undoStack.length>80) undoStack.shift(); }
+// steps that changed nothing (a field that was only clicked) are skipped
+function stepHist(from,to){ const now=snapS(); let t; do{ if(!from.length) return; t=from.pop(); }while(t===now); to.push(now); S=JSON.parse(t); if(sel && !findSel()) sel=null; buildCaseSel(); HIST=true; changed(true); HIST=false; }
+let HIST=false;
+function undo(){ stepHist(undoStack,redoStack); }
+function redo(){ stepHist(redoStack,undoStack); }
 // convert a diagram saved by the earlier version
 function migrate(m){
   if(m.v===3) return m;
@@ -877,6 +1124,12 @@ function migrate(m){
 }
 
 function normalize(m){
+  const okId=x=>typeof x==='string' && /^[\w-]{1,40}$/.test(x), map={};
+  m.nodes=m.nodes.filter(n=>n&&typeof n==='object'); m.nodes.forEach(n=>{ if(!okId(n.id)){ const id=uid(); map[n.id]=id; n.id=id; } n.name=String(n.name??'').slice(0,80); n.x=+n.x||0; n.y=+n.y||0; });
+  const have=new Set(m.nodes.map(n=>n.id));
+  m.links=m.links.filter(l=>l&&typeof l==='object').map(l=>{ if(map[l.from]) l.from=map[l.from]; if(map[l.to]) l.to=map[l.to]; if(!okId(l.id)) l.id=uid(); if(l.split!=null){ if(l.split===''||!isFinite(+l.split)) delete l.split; else l.split=+l.split; } return l; }).filter(l=>have.has(l.from)&&have.has(l.to));
+  (m.cases||[]).forEach(c=>{ c.name=String(c.name??'').slice(0,80); });
+  { const d=defaultSettings(), st=m.set=Object.assign({},d,m.set||{}); Object.keys(d).forEach(k=>{ st[k]=isFinite(+st[k])?+st[k]:d[k]; }); }
   m.nodes.forEach(n=>{ const p=n.p||{};
     if(n.type==='splitter'||n.type==='combiner'){ delete p.tee; delete p.teeType; delete p.run; }
     if(n.type==='reducer' && p.type==null) p.type = (+p.angle===180||p.angle==null) ? 'sudden' : 'custom';
@@ -888,6 +1141,7 @@ function normalize(m){
       p.D2mode = (d>0 && Math.abs(d-(+p.D2))<=0.5) ? 'auto' : 'override'; }
     if(n.type==='reducer' && n.autoName==null && /^(Reducer|Expander|Coupling) \d+$/.test(n.name||'')) n.autoName=true;
     if(n.type==='pump') delete p.npar;
+    if(n.type==='segment'){ const f={}; Object.entries(p.fits||{}).forEach(([k,c])=>{ if(FIT[k]&&isFinite(+c)) f[k]=+c; }); p.fits=f; }
     n.p=Object.assign(defaults(n.type), p); });
   return m;
 }
@@ -928,7 +1182,7 @@ function example(){
 /* ---------- units of measure: display only, the solver always works in SI ---------- */
 // each option: [id, label, factor (display = SI × factor + offset), offset]
 const UNITS={
-  Q:{n:'Flow', o:[['m3h','m³/h',1],['ls','L/s',1/3.6],['lmin','L/min',1000/60],['gpm','gpm',1000/3.785411784/60],['bpd','bbl/d',24/0.158987294928]]},
+  Q:{n:'Flow', o:[['m3h','m³/h',1],['ls','L/s',1/3.6],['lmin','L/min',1000/60],['gpm','gpm',1000/3.785411784/60],['bpd','bbl/d',24/0.158987294928],['mld','ML/d',0.024]]},
   Pg:{n:'Pressure (gauge)', o:[['kpag','kPa g',1],['barg','bar g',0.01],['mpag','MPa g',0.001],['psig','psig',1/6.894757293168361],['kscg','kg/cm² g',1/98.0665]]},
   Pa:{n:'Pressure (absolute)', o:[['kpaa','kPa a',1],['bara','bar a',0.01],['mpaa','MPa a',0.001],['psia','psia',1/6.894757293168361],['ksca','kg/cm² a',1/98.0665]]},
   dP:{n:'Pressure drop', o:[['kpa','kPa',1],['bar','bar',0.01],['mpa','MPa',0.001],['psi','psi',1/6.894757293168361],['ksc','kg/cm²',1/98.0665]]},
@@ -940,8 +1194,9 @@ const UNITS={
   mu:{n:'Viscosity', o:[['cp','cP',1],['mpas','mPa·s',1]]},
   T:{n:'Temperature', o:[['c','°C',1,0],['f','°F',1.8,32]]},
   P:{n:'Power', o:[['kw','kW',1],['hp','hp',1/0.745699872]]},
+  Cv:{n:'Valve coefficient', o:[['cv','Cv',1],['kv','Kv',1/1.1560992283536566]]},
 };
-const UPRESETS={ si:['SI (kPa)',{}], bar:['Metric (bar)',{Pg:'barg',Pa:'bara',dP:'bar'}],
+const UPRESETS={ si:['SI (kPa)',{}], bar:['Metric (bar)',{Pg:'barg',Pa:'bara',dP:'bar',Cv:'kv'}],
   us:['US customary',{Q:'gpm',Pg:'psig',Pa:'psia',dP:'psi',L:'ft',H:'ft',D:'in',v:'fts',rho:'lbft3',T:'f',P:'hp'}] };
 function presetUnits(k){ const u={}; Object.keys(UNITS).forEach(q=>u[q]=UNITS[q].o[0][0]); return Object.assign(u, UPRESETS[k][1]); }
 function uo(q){ const U=UNITS[q], id=(S&&S.set&&S.set.units||{})[q]; return U.o.find(o=>o[0]===id)||U.o[0]; }
@@ -954,10 +1209,10 @@ function fromU(q,v){ if(q==='grad') return v/ufac(q); const o=uo(q); return (v-(
 function ud(q,d){ return Math.max(0, d+Math.max(0,Math.ceil(Math.log10(1/ufac(q))-1e-9))); }
 function fuv(q,v,d){ return fmt(toU(q,v), ud(q,d)); }          // number only
 function fu(q,v,d){ return `${fuv(q,v,d)} ${ul(q)}`; }           // number and unit
-function fau(q,v){ return `${fa(toU(q,v))} ${ul(q)}`; }          // adaptive decimals, for block faces
+function fau(q,v){ const x=toU(q,v); return `${x!=null&&x!==''&&ufac(q)<1&&Math.abs(x)<1&&q!=='Cv'?fmt(x,3):fa(x)} ${ul(q)}`; }          // adaptive decimals, for block faces
 function inVal(q,v){ if(v===''||v==null) return ''; const x=+v; if(!isFinite(x)||!isQ(q)) return v; if(ufac(q)===1 && !(uo(q)[3])) return v; return +toU(q,x).toPrecision(7); }
-UFMT=(k,v,d)=>fu(k,v,d);
-const UQ_OF={'m³/h':'Q','kPa g':'Pg','kPa a':'Pa','kPa':'dP','m':'H','mm':'D'};
+UFMT=(k,v,d)=> k==='Cv' ? `${ul('Cv')} ${fuv('Cv',v,d)}` : fu(k,v,d);
+const UQ_OF={'m³/h':'Q','kPa g':'Pg','kPa a':'Pa','kPa':'dP','m':'H','mm':'D','Cv':'Cv'};
 
 /* ---------- helpers ---------- */
 const $=s=>document.querySelector(s);
@@ -967,8 +1222,10 @@ function fa(x){ if(x==null||x===''||!isFinite(x)) return '–'; const a=Math.abs
 function fmt(x,d=2){ if(x==null||x===''||!isFinite(x)) return '–'; return (Math.abs(x)<0.5*Math.pow(10,-d)?0:x).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d}); }
 function trunc(s,n){ s=String(s||''); return s.length>n? s.slice(0,n-1)+'…' : s; }
 function nodeById(id){ return S.nodes.find(n=>n.id===id); }
-function findSel(){ if(!sel) return null; return sel.kind==='node'? nodeById(sel.id) : S.links.find(l=>l.id===sel.id); }
+function findSel(){ if(!sel) return null; if(sel.kind==='group'){ sel.ids=sel.ids.filter(nodeById); return sel.ids.length?sel:null; } return sel.kind==='node'? nodeById(sel.id) : S.links.find(l=>l.id===sel.id); }
 function nm(id){ if(!id) return 'Diagram'; const n=nodeById(id); return n?n.name:'?'; }
+function selIds(){ return !sel ? [] : sel.kind==='group' ? sel.ids.filter(nodeById) : sel.kind==='node' ? [sel.id] : []; }
+function setGroup(ids){ ids=[...new Set(ids)].filter(nodeById); sel = !ids.length ? null : ids.length===1 ? {kind:'node',id:ids[0]} : {kind:'group',ids}; }
 function snap(v){ return Math.round(v/10)*10; }
 const isMulti=n=>n.type==='splitter'||n.type==='junction';
 const isJoin=n=>n.type==='combiner'||n.type==='junction';
@@ -988,7 +1245,7 @@ function startPaletteDrag(e,type,label){
   e.preventDefault(); const sx=e.clientX, sy=e.clientY; let moved=false, ghost=null;
   const mv=ev=>{ if(!moved && Math.hypot(ev.clientX-sx,ev.clientY-sy)>5){ moved=true; ghost=document.createElement('div'); ghost.className='ghost'; ghost.textContent=label; document.body.appendChild(ghost); }
     if(ghost){ ghost.style.left=(ev.clientX+10)+'px'; ghost.style.top=(ev.clientY+8)+'px'; } };
-  const up=ev=>{ window.removeEventListener('pointermove',mv); window.removeEventListener('pointerup',up); if(ghost) ghost.remove();
+  const up=ev=>{ cancel();
     if(!moved){ addAfterSelected(type); return; }
     const r=svg.getBoundingClientRect();
     if(ev.clientX>=r.left&&ev.clientX<=r.right&&ev.clientY>=r.top&&ev.clientY<=r.bottom){
@@ -998,7 +1255,8 @@ function startPaletteDrag(e,type,label){
       if(hit && type!=='source' && type!=='sink'){ const lid=hit.closest('.link').dataset.id, l=S.links.find(x=>x.id===lid); if(l){ S.links.push({id:uid(),from:n.id,to:l.to}); l.to=n.id; } }
       sel={kind:'node',id:n.id}; changed(true);
     } };
-  window.addEventListener('pointermove',mv); window.addEventListener('pointerup',up);
+  const cancel=()=>{ window.removeEventListener('pointermove',mv); window.removeEventListener('pointerup',up); window.removeEventListener('pointercancel',cancel); if(ghost) ghost.remove(); };
+  window.addEventListener('pointermove',mv); window.addEventListener('pointerup',up); window.addEventListener('pointercancel',cancel);
 }
 function newNode(type,x,y){ const n={id:uid(),type,name:nextName(type),x,y,p:defaults(type)}; if(type==='reducer') n.autoName=true; S.nodes.push(n); return n; }
 function downstream(id){ const out=new Set(), st=[id]; while(st.length){ const t=st.pop(); if(out.has(t)) continue; out.add(t); S.links.filter(l=>l.from===t).forEach(l=>st.push(l.to)); } return out; }
@@ -1040,11 +1298,13 @@ const inY=(n,l)=>{ const L=lay(n); return L.in&&l&&l.id in L.in ? L.in[l.id] : L
 function linkPath(a,b,l){ const x1=a.x+nodeW(a), y1=a.y+outY(a,l), x2=b.x, y2=b.y+inY(b,l); const dx=Math.max(40,Math.abs(x2-x1)/2); return `M${x1} ${y1}C${x1+dx} ${y1},${x2-dx} ${y2},${x2-2} ${y2}`; }
 function nodeResText(n,r){
   if(!R||!R.ok||!r||r.Q==null) return '';
+  if(r.shut) return n.type==='pump' ? 'stopped · no flow' : 'closed · no flow';
+  if(r.dead) return 'cut off · no flow';
   switch(n.type){
     case 'source': case 'sink': return `${fau('Q',r.Q)} · ${fau('Pg',r.P)}`;
     case 'segment': return r.chkShut ? 'check valve shut · no flow' : `ΔP ${fau('dP',r.dP)} · ${fau('v',r.v)}`;
     case 'pump': return `${fau('Q',r.Q)} · H ${fau('H',r.H)}`;
-    case 'cv': return `Cv ${fa(r.Cv)} · ΔP ${fau('dP',r.dPoth)}`;
+    case 'cv': return `${ul('Cv')} ${fa(toU('Cv',r.Cv))} · ΔP ${fau('dP',r.dPoth)}`;
     case 'splitter': case 'combiner': case 'junction': return `${fau('Q',r.Q)} · ${fau('Pg',r.P)}`;
     default: return `ΔP ${fau('dP',r.dP)}`;
   }
@@ -1055,12 +1315,12 @@ function subText(n){
     case 'segment': { const nf=Object.values(p.fits||{}).reduce((a,c)=>a+(+c>0?+c:0),0); return `${fu('L',+p.L,0)} · ID ${fu('D',+p.D,1)}`; }
     case 'splitter': { const no=S.links.filter(l=>l.from===n.id).length; return `${no} outlet${no===1?'':'s'} · ${p.bal==='balanced'?'balanced':(p.mode==='flow'?'by flow':'by %')}`; }
     case 'combiner': { const ni=S.links.filter(l=>l.to===n.id).length; return `${ni} inlet${ni===1?'':'s'}`; }
-    case 'cv': return p.cvMode==='flow' ? `FC ${fu('Q',parseFloat(p.Qset),1)}` : p.cvMode==='pdown' ? `PC out ${fu('Pg',parseFloat(p.Pset),1)}` : p.cvMode==='pup' ? `BP in ${fu('Pg',parseFloat(p.Pset),1)}` : p.cvMode==='find' ? 'Cv: size to match' : `Cv ${fmt(+p.Cv,1)}`;
+    case 'cv': return p.cvMode==='flow' ? `FC ${fu('Q',parseFloat(p.Qset),1)}` : p.cvMode==='pdown' ? `PC out ${fu('Pg',parseFloat(p.Pset),1)}` : p.cvMode==='pup' ? `BP in ${fu('Pg',parseFloat(p.Pset),1)}` : p.cvMode==='find' ? `${ul('Cv')}: size to match` : `${ul('Cv')} ${fuv('Cv',+p.Cv,1)}`;
     case 'orifice': return p.spec==='find' ? 'Bore: find' : p.spec==='bore' ? `Bore ${fu('D',+p.d,1)}` : `β ${fmt(+p.beta,3)}`;
     case 'reducer': { const {d1,d2}=redSizes(n);
       const kind = d1&&d2 ? (d2<d1?'Reducer':d2>d1?'Expander':'Coupling') : 'Reducer';
       return d1&&d2 ? (kind==='Coupling' ? `Same size, ${fu('D',d1,1)}` : `${kind} ${fuv('D',d1,1)}→${fuv('D',d2,1)}`) : d2 ? `${kind} to ${fu('D',d2,1)}` : 'Sizes from the pipes'; }
-    case 'pump': return p.hMode==='find' ? 'Head: find' : p.hMode==='curve' ? `Curve · ${fmt(+p.speed||100,0)}% speed` : `Head ${fu('H',+p.H,1)}`;
+    case 'pump': return p.st==='off' ? 'Stopped and isolated' : p.hMode==='find' ? 'Head: find' : p.hMode==='curve' ? `Curve · ${fmt(+p.speed||100,0)}% speed` : `Head ${fu('H',+p.H,1)}`;
     case 'fixed': return fu('dP',+p.dP,1);
     case 'userk': return `K ${fmt(+p.K,2)}`;
     case 'source': return `EL ${fu('L',+p.z,2)}`;
@@ -1072,12 +1332,13 @@ function subText(n){
 function tags(n){
   const p=n.p, t=[];
   if(n.type==='source'||n.type==='sink'){ t.push(['Q', n.type==='sink' ? p.qMode==='fixed' : p.qMode!=='solved']); t.push(['P', n.type==='sink' ? p.pMode==='fixed' : p.pMode!=='solved']); }
-  if(n.type==='pump') t.push(['H', p.hMode==='fixed']);
-  if(n.type==='cv'){ const sp={flow:'FC',pdown:'PC',pup:'BP'}[p.cvMode]; if(sp) t.push([sp,true]); t.push(['Cv', !p.cvMode||p.cvMode==='fixed']); }
+  if(n.type==='pump') t.push(p.st==='off' ? ['OFF',true] : ['H', p.hMode==='fixed']);
+  if(n.type==='segment' && p.st==='closed') t.push(['SHUT',true]);
+  if(n.type==='cv'){ const sp={flow:'FC',pdown:'PC',pup:'BP'}[p.cvMode]; if(sp) t.push([sp,true]); t.push([ul('Cv'), !p.cvMode||p.cvMode==='fixed']); }
   if(n.type==='splitter') t.push(['%', p.bal!=='balanced']);
   if(n.type==='orifice' && p.spec==='find') t.push(['d', false]);
   let x=nodeW(n)-8, h='';
-  t.slice().reverse().forEach(([lbl,fixed])=>{ const w=lbl.length>1?20:14; x-=w; h+=`<g class="tag ${fixed?'fx':'sv'}"><rect x="${x}" y="7" width="${w}" height="13" rx="3"/><text x="${x+w/2}" y="17" text-anchor="middle">${lbl}</text></g>`; x-=3; });
+  t.slice().reverse().forEach(([lbl,fixed])=>{ const w=8+lbl.length*6; x-=w; h+=`<g class="tag ${fixed?'fx':'sv'}"><rect x="${x}" y="7" width="${w}" height="13" rx="3"/><text x="${x+w/2}" y="17" text-anchor="middle">${lbl}</text></g>`; x-=3; });
   return {h, n:t.length, x0: t.length ? x+3 : nodeW(n)-8};
 }
 function render(){
@@ -1089,14 +1350,14 @@ function render(){
     const ro = a.type==='splitter' && res[a.id] && res[a.id].outlets ? res[a.id].outlets.find(o=>o.link===l.id) : null;
     // flow labels only where there is room; Splitter and Combiner rows already show their leg flows
     const gap = b.x-(a.x+nodeW(a)), merged = a.type==='splitter'||b.type==='combiner';
-    const lbl = lr&&lr.Q!=null && !merged && gap>=90 ? fau('Q',lr.Q) : '';
-    lh+=`<g class="link${sel&&sel.kind==='link'&&sel.id===l.id?' sel':''}" data-id="${l.id}"><path class="hit" d="${d}"/><path class="vis" d="${d}" marker-end="url(#arrowhead)"/>${lbl?`<text data-fit="hide" data-maxw="${gap-12}" x="${mx}" y="${my}" text-anchor="middle">${lbl}</text>`:''}</g>`; });
+    const off=isShut(a)||isShut(b)||(lr&&lr.P==null&&R.ok), lbl = lr&&lr.Q!=null && !off && !merged && gap>=90 ? fau('Q',lr.Q) : '';
+    lh+=`<g class="link${sel&&sel.kind==='link'&&sel.id===l.id?' sel':''}${off?' off':''}" data-id="${l.id}"><path class="hit" d="${d}"/><path class="vis" d="${d}" marker-end="url(#arrowhead)"/>${lbl?`<text data-fit="hide" data-maxw="${gap-12}" x="${mx}" y="${my}" text-anchor="middle">${lbl}</text>`:''}</g>`; });
   $('#links').innerHTML=lh;
   let nh='';
   S.nodes.forEach(n=>{
     const r=res[n.id], msgs=R&&R.res&&R.res[n.id]?R.res[n.id].msgs:[];
     const cls=msgs.length?(msgs.some(m=>m.sev==='e')?' e':' w'):'';
-    const s=sel&&sel.kind==='node'&&sel.id===n.id?' sel':'';
+    const s=(sel&&((sel.kind==='node'&&sel.id===n.id)||(sel.kind==='group'&&sel.ids.includes(n.id)))?' sel':'')+(isShut(n)?' shut':r&&r.dead?' dead':'');
     const tg=tags(n), L=lay(n), H=L.H;
     let ports='';
     if(n.type==='combiner'){ S.links.filter(l=>l.to===n.id).forEach(l=>ports+=`<circle class="port" data-port="in" data-link="${l.id}" cx="0" cy="${inY(n,l)}" r="6"/>`); ports+=`<circle class="port spare" data-port="in" cx="0" cy="${L.spareIn}" r="5"/>`; }
@@ -1160,34 +1421,50 @@ function fitTexts(){
     const v=el.nextElementSibling, node=el.closest('.node'), Wn=+node.querySelector('.nbody').getAttribute('width');
     const vw = v ? W(v) : 0, x=+el.getAttribute('x'); trunc2(el, (Wn-14-vw) - x - 10); });
 }
-let drag=null;
+let drag=null; const touches=new Map();
+function boxTo(e){ const w=toWorld(e.clientX,e.clientY), b=drag, x=Math.min(b.x0,w.x), y=Math.min(b.y0,w.y), W=Math.abs(w.x-b.x0), H=Math.abs(w.y-b.y0); b.r={x,y,W,H};
+  const el=$('#selbox'); el.setAttribute('x',x); el.setAttribute('y',y); el.setAttribute('width',W); el.setAttribute('height',H); el.style.display='block'; }
+function setSelMode(v){ selMode=v; $('#zSel').classList.toggle('on',v); $('#zSel').setAttribute('aria-pressed',v); }
 svg.addEventListener('pointerdown',e=>{
   if(e.button!==0 && e.pointerType==='mouse') return;
-  const port=e.target.closest('[data-port]'), ng=e.target.closest('.node'), lg=e.target.closest('.link');
-  if(port && port.dataset.port==='out'){ const n=nodeById(ng.dataset.id), l=port.dataset.link&&S.links.find(x=>x.id===port.dataset.link);
+  if(document.activeElement && document.activeElement!==document.body && document.activeElement.blur) document.activeElement.blur();   // so that keys act on the drawing
+  if(e.pointerType==='touch'){ touches.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if(touches.size===2){ if(drag&&drag.mode==='box') $('#selbox').style.display='none'; $('#tmp').setAttribute('d',''); const [p,q]=[...touches.values()]; drag={mode:'pinch', d:Math.hypot(p.x-q.x,p.y-q.y)||1, k:view.k, w:toWorld((p.x+q.x)/2,(p.y+q.y)/2)}; return; } }
+  const port=e.target.closest('[data-port]'), ng=e.target.closest('.node'), lg=e.target.closest('.link'), add=e.shiftKey||e.ctrlKey||e.metaKey||selMode;
+  if(port && !add && port.dataset.port==='out'){ const n=nodeById(ng.dataset.id), l=port.dataset.link&&S.links.find(x=>x.id===port.dataset.link);
     if(l && isMulti(n)){ pushUndo(); const y1=outY(n,l); S.links=S.links.filter(x=>x!==l); drag={mode:'connect',from:n,y1,reconnected:true}; changed(false); }
     else drag={mode:'connect',from:n,y1:+port.getAttribute('cy')}; }
-  else if(port && port.dataset.port==='in'){ const l=port.dataset.link&&S.links.find(x=>x.id===port.dataset.link);
+  else if(port && !add && port.dataset.port==='in'){ const l=port.dataset.link&&S.links.find(x=>x.id===port.dataset.link);
     if(l){ pushUndo(); const f=nodeById(l.from), y1=outY(f,l); S.links=S.links.filter(x=>x!==l); drag={mode:'connect',from:f,y1,reconnected:true}; changed(false); } else drag={mode:'none'}; }
-  else if(ng){ const n=nodeById(ng.dataset.id), w=toWorld(e.clientX,e.clientY); sel={kind:'node',id:n.id}; renderPanel(); markSel(); drag={mode:'move',n,dx:w.x-n.x,dy:w.y-n.y,moved:false,sx:e.clientX,sy:e.clientY}; }
-  else if(lg){ sel={kind:'link',id:lg.dataset.id}; renderPanel(); markSel(); drag={mode:'none'}; }
+  else if(ng){ const n=nodeById(ng.dataset.id), w=toWorld(e.clientX,e.clientY), inG=sel&&sel.kind==='group'&&sel.ids.includes(n.id);
+    if(add){ const ids=selIds(); setGroup(ids.includes(n.id)?ids.filter(i=>i!==n.id):[...ids,n.id]); renderPanel(); markSel(); }
+    else if(!inG){ sel={kind:'node',id:n.id}; renderPanel(); markSel(); }
+    const mv=selIds().includes(n.id)?selIds():[n.id];
+    drag={mode:'move', n, w, from:mv.map(i=>{ const m=nodeById(i); return {m,x:m.x,y:m.y}; }), single:inG&&!add, moved:false, sx:e.clientX, sy:e.clientY}; }
+  else if(lg && !add){ sel={kind:'link',id:lg.dataset.id}; renderPanel(); markSel(); drag={mode:'none'}; }
+  else if(add){ const w=toWorld(e.clientX,e.clientY); drag={mode:'box',x0:w.x,y0:w.y,keep:e.shiftKey||e.ctrlKey||e.metaKey?selIds():[],r:null}; }
   else { drag={mode:'pan',sx:e.clientX,sy:e.clientY,vx:view.x,vy:view.y,moved:false}; svg.classList.add('panning'); }
-  svg.setPointerCapture(e.pointerId);
+  try{ svg.setPointerCapture(e.pointerId); }catch(err){}
 });
 svg.addEventListener('pointermove',e=>{
+  if(touches.has(e.pointerId)) touches.set(e.pointerId,{x:e.clientX,y:e.clientY});
   if(!drag) return;
-  if(drag.mode==='move'){ if(!drag.moved && Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)<3) return; if(!drag.moved){ pushUndo(); drag.moved=true; }
-    const w=toWorld(e.clientX,e.clientY); drag.n.x=snap(w.x-drag.dx); drag.n.y=snap(w.y-drag.dy); render(); }
-  else if(drag.mode==='pan'){ view.x=drag.vx+(e.clientX-drag.sx); view.y=drag.vy+(e.clientY-drag.sy); drag.moved=true; applyView(); }
+  if(drag.mode==='pinch'){ if(touches.size<2) return; const [p,q]=[...touches.values()], r=svg.getBoundingClientRect(); view.k=clampK(drag.k*Math.hypot(p.x-q.x,p.y-q.y)/drag.d); view.x=(p.x+q.x)/2-r.left-drag.w.x*view.k; view.y=(p.y+q.y)/2-r.top-drag.w.y*view.k; applyView(); }
+  else if(drag.mode==='move'){ if(!drag.moved && Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)<4) return; if(!drag.moved){ pushUndo(); redoStack.length=0; drag.moved=true; }
+    const w=toWorld(e.clientX,e.clientY), dx=snap(w.x-drag.w.x), dy=snap(w.y-drag.w.y); drag.from.forEach(o=>{ o.m.x=snap(o.x)+dx; o.m.y=snap(o.y)+dy; }); render(); }
+  else if(drag.mode==='box') boxTo(e);
+  else if(drag.mode==='pan'){ if(!drag.moved && Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)<4) return; view.x=drag.vx+(e.clientX-drag.sx); view.y=drag.vy+(e.clientY-drag.sy); drag.moved=true; applyView(); }
   else if(drag.mode==='connect'){ const w=toWorld(e.clientX,e.clientY), a=drag.from, x1=a.x+nodeW(a), y1=a.y+(drag.y1!=null?drag.y1:lay(a).mid), dx=Math.max(40,Math.abs(w.x-x1)/2);
     $('#tmp').setAttribute('d',`M${x1} ${y1}C${x1+dx} ${y1},${w.x-dx} ${w.y},${w.x} ${w.y}`);
     document.querySelectorAll('.port.hot').forEach(p=>p.classList.remove('hot'));
     const t=document.elementFromPoint(e.clientX,e.clientY), tn=t&&t.closest&&t.closest('.node'); if(tn){ const ip=tn.querySelector('.port.spare[data-port="in"]')||tn.querySelector('[data-port="in"]'); if(ip) ip.classList.add('hot'); } }
 });
-svg.addEventListener('pointerup',e=>{
+function endDrag(e){
+  touches.delete(e.pointerId);
   if(!drag) return;
+  if(drag.mode==='pinch'){ if(!touches.size){ drag=null; save(); } return; }
   if(drag.mode==='connect'){ $('#tmp').setAttribute('d','');
-    const t=document.elementFromPoint(e.clientX,e.clientY), tn=t&&t.closest&&t.closest('.node');
+    const t=e.type==='pointercancel'?null:document.elementFromPoint(e.clientX,e.clientY), tn=t&&t.closest&&t.closest('.node');
     if(tn){ const to=nodeById(tn.dataset.id);
       if(to && to.id!==drag.from.id && to.type!=='source' && !S.links.some(l=>l.from===drag.from.id&&l.to===to.id)){
         if(!drag.reconnected) pushUndo();
@@ -1195,23 +1472,28 @@ svg.addEventListener('pointerup',e=>{
         if(!isJoin(to)) S.links=S.links.filter(l=>l.to!==to.id);
         S.links.push({id:uid(),from:drag.from.id,to:to.id}); } }
     changed(false); }
-  else if(drag.mode==='move'){ if(drag.moved){ render(); save(); } }
+  else if(drag.mode==='move'){ if(drag.moved){ render(); save(); } else if(drag.single){ sel={kind:'node',id:drag.n.id}; renderPanel(); markSel(); } }
+  else if(drag.mode==='box'){ $('#selbox').style.display='none'; const b=drag.r;
+    const hit = b ? S.nodes.filter(n=>n.x<b.x+b.W && n.x+nodeW(n)>b.x && n.y<b.y+b.H && n.y+lay(n).H>b.y).map(n=>n.id) : [];
+    setGroup([...drag.keep,...hit]); setSelMode(false); renderPanel(); markSel(); }
   else if(drag.mode==='pan'){ svg.classList.remove('panning'); if(!drag.moved){ sel=null; renderPanel(); markSel(); } save(); }
   drag=null;
-});
+}
+svg.addEventListener('pointerup',endDrag); svg.addEventListener('pointercancel',endDrag);
 svg.addEventListener('dblclick',e=>{ if(e.target.closest('.node')){ const f=$('#f-name'); if(f){ f.focus(); f.select(); } } });
 svg.addEventListener('wheel',e=>{ e.preventDefault(); const r=svg.getBoundingClientRect(), cx=e.clientX-r.left, cy=e.clientY-r.top;
-  const k=Math.min(2.5,Math.max(0.2,view.k*Math.exp(-e.deltaY*0.0015))); view.x=cx-(cx-view.x)*k/view.k; view.y=cy-(cy-view.y)*k/view.k; view.k=k; applyView(); save(); },{passive:false});
-function zoomBy(f){ const r=svg.getBoundingClientRect(), cx=r.width/2, cy=r.height/2; const k=Math.min(2.5,Math.max(0.2,view.k*f)); view.x=cx-(cx-view.x)*k/view.k; view.y=cy-(cy-view.y)*k/view.k; view.k=k; applyView(); save(); }
+  const k=clampK(view.k*Math.exp(-e.deltaY*0.0015)); view.x=cx-(cx-view.x)*k/view.k; view.y=cy-(cy-view.y)*k/view.k; view.k=k; applyView(); save(); },{passive:false});
+function clampK(k){ return Math.min(2.5,Math.max(0.1,k)); }
+function zoomBy(f){ const r=svg.getBoundingClientRect(), cx=r.width/2, cy=r.height/2; const k=clampK(view.k*f); view.x=cx-(cx-view.x)*k/view.k; view.y=cy-(cy-view.y)*k/view.k; view.k=k; applyView(); save(); }
 function fit(){
   if(!S.nodes.length){ view={x:40,y:40,k:1}; applyView(); return; }
   const r=svg.getBoundingClientRect(), xs=S.nodes.map(n=>n.x), ys=S.nodes.map(n=>n.y);
   const x0=Math.min(...xs)-30, x1=Math.max(...S.nodes.map(n=>n.x+nodeW(n)))+30, y0=Math.min(...ys)-30, y1=Math.max(...S.nodes.map(n=>n.y+lay(n).H))+40;
-  const k=Math.min(1.4,Math.max(0.5,Math.min(r.width/(x1-x0), r.height/(y1-y0)))); const wide=(x1-x0)*k>r.width;
-  view.k=k; view.x= wide ? 10-x0*k : (r.width-(x1-x0)*k)/2-x0*k; view.y=(r.height-(y1-y0)*k)/2-y0*k; applyView(); save();
+  const k=Math.min(1.4,Math.max(0.1,Math.min(r.width/(x1-x0), r.height/(y1-y0))));
+  view.k=k; view.x=(r.width-(x1-x0)*k)/2-x0*k; view.y=(r.height-(y1-y0)*k)/2-y0*k; applyView(); save();
 }
 function markSel(){
-  document.querySelectorAll('.node').forEach(g=>g.classList.toggle('sel',!!(sel&&sel.kind==='node'&&sel.id===g.dataset.id)));
+  document.querySelectorAll('.node').forEach(g=>g.classList.toggle('sel',selIds().includes(g.dataset.id)));
   document.querySelectorAll('.link').forEach(g=>g.classList.toggle('sel',!!(sel&&sel.kind==='link'&&sel.id===g.dataset.id)));
 }
 
@@ -1220,29 +1502,32 @@ const num=(key,label,unit)=>({key,label,unit,kind:'num'});
 const md=(mkey,key,label,unit,opts,solvedKey)=>({kind:'mode',mkey,key,label,unit,opts,solvedKey});
 const FS=[['fixed','Fixed'],['solved','Solved']];
 const FIELDS = {
-  source:[ md('qMode','Q','Flow rate','Q',FS,'Q'), md('pMode','P','Pressure','Pg',FS,'P'), {key:'fluid',label:'Fluid',kind:'fluid'}, num('rho','Density','rho'), num('mu','Viscosity','mu'), num('T','Temperature','T'), num('Pv','Vapour pressure','Pa'), num('z','Elevation','L') ],
-  sink:[ md('qMode','Q','Flow rate','Q',FS,'Q'), md('pMode','P','Pressure','Pg',FS,'P'), num('Pmin','Minimum pressure (check)','Pg') ],
-  segment:[ num('L','Length','L'), num('allow','Length allowance','%'), num('D','Inside diameter','D'), {key:'eps',label:'Roughness',unit:'D',kind:'num',list:'roughlist'}, num('dz','Elevation change (+ up)','L'),
+  source:[ {key:'bt',label:'Connects to',kind:'select',opts:[['tank','Tank or vessel'],['pipe','Point in a pipe']]}, md('qMode','Q','Flow rate','Q',FS,'Q'), md('pMode','P','Pressure','Pg',FS,'P'), {key:'fluid',label:'Fluid',kind:'fluid'}, num('rho','Density','rho'), num('mu','Viscosity','mu'), num('T','Temperature','T'), {kind:'note',id:'tnote',text:n=>tNote(n)}, num('Pv','Vapour pressure','Pa'), num('z','Elevation','L') ],
+  sink:[ {key:'bt',label:'Connects to',kind:'select',opts:[['tank','Tank or vessel'],['pipe','Point in a pipe']]}, md('qMode','Q','Flow rate','Q',FS,'Q'), md('pMode','P','Pressure','Pg',FS,'P'), num('Pmin','Minimum pressure (check)','Pg') ],
+  segment:[ {key:'st',label:'In this case',kind:'select',opts:[['open','Open'],['closed','Closed']]}, num('L','Length','L'), num('allow','Length allowance','%'), num('D','Inside diameter','D'), {key:'eps',label:'Roughness',unit:'D',kind:'num',list:'roughlist'}, num('dz','Elevation change (+ up)','L'),
     {key:'entr',label:'Entrance at start',kind:'select',opts:[['none','None'],['square','Square-edged, K = 160/Re + 0.5'],['projecting','Projecting inward, K = 160/Re + 1.0']]},
-    {key:'exit',label:'Exit loss at end (K = 1)',kind:'check'} ],
+    {key:'exit',label:'Exit loss at end (K = 1)',kind:'check'},
+    Object.assign(num('Pr','Pipe pressure rating','Pg'),{adv:true}), Object.assign(num('hp','High point, height above start','L'),{adv:true}), Object.assign(num('hpx','High point, distance from start','L'),{adv:true}) ],
   splitter:[ {key:'bal',label:'Outlet flows',kind:'select',opts:[['fixed','Fixed shares'],['balanced','Balanced by Run']]} ],
   combiner:[], junction:[],
   reducer:[ md('Dmode','D1','Inlet ID','D',[['auto','From pipe'],['override','Enter']],'D'), md('D2mode','D2','Outlet ID','D',[['auto','From next pipe'],['override','Enter']],'Dout'),
     {key:'type',label:'Type',kind:'select',opts:[['sudden','Sudden change'],['conc','Concentric fitting, about 30°'],['custom','Custom included angle']]},
     Object.assign(num('angle','Included angle','deg'),{show:n=>n.p.type==='custom'}) ],
-  pump:[ {key:'hMode',label:'Head from',kind:'select',opts:[['fixed','Fixed value'],['find','Find (Run sizes it)'],['curve','Pump curve']]},
+  pump:[ {key:'st',label:'In this case',kind:'select',opts:[['on','Running'],['off','Stopped and isolated']]}, {key:'hMode',label:'Head from',kind:'select',opts:[['fixed','Fixed value'],['find','Find (Run sizes it)'],['curve','Pump curve']]},
     {kind:'sn',key:'H',label:'Differential head',unit:'H',solvedIf:n=>n.p.hMode!=='fixed',solvedKey:'H'},
     {kind:'curve',show:n=>n.p.hMode==='curve'},
     Object.assign(num('speed','Speed','%'),{show:n=>n.p.hMode==='curve'}),
     Object.assign(num('Qr','Rated flow (for % of rated)','Q'),{show:n=>n.p.hMode!=='curve'}),
     {kind:'sect',label:'Power and NPSH'},
-    num('eff','Pump efficiency','%'), num('NPSHr','NPSH required','H') ],
-  cv:[ {key:'cvMode',label:'Mode',kind:'select',opts:[['fixed','Fixed Cv'],['flow','Flow control (setpoint)'],['pdown','Pressure control, outlet (PRV)'],['pup','Back-pressure, inlet'],['find','Size to match the network']]},
+    Object.assign(num('eff','Pump efficiency','%'),{show:n=>n.p.hMode!=='curve'}), Object.assign(num('eff','Efficiency at rated flow','%'),{show:n=>n.p.hMode==='curve'}), Object.assign(num('effx','Efficiency at runout (optional)','%'),{show:n=>n.p.hMode==='curve'}),
+    Object.assign(num('NPSHr','NPSH required','H'),{show:n=>n.p.hMode!=='curve'}), Object.assign(num('NPSHr','NPSH required, rated flow','H'),{show:n=>n.p.hMode==='curve'}), Object.assign(num('NPSHrx','NPSH required, runout (optional)','H'),{show:n=>n.p.hMode==='curve'}),
+    Object.assign(num('Hso','Shutoff head (optional)','H'),{show:n=>n.p.hMode!=='curve'}) ],
+  cv:[ {key:'cvMode',label:'Mode',kind:'select',opts:[['fixed','Fixed coefficient'],['flow','Flow control (setpoint)'],['pdown','Pressure control, outlet (PRV)'],['pup','Back-pressure, inlet'],['find','Size to match the network']]},
     Object.assign(num('Qset','Flow setpoint','Q'),{show:n=>n.p.cvMode==='flow'}),
     Object.assign(num('Pset','Outlet pressure setpoint','Pg'),{show:n=>n.p.cvMode==='pdown'}),
     Object.assign(num('Pset','Inlet pressure setpoint','Pg'),{show:n=>n.p.cvMode==='pup'}),
-    {kind:'sn',key:'Cv',label:'Valve Cv',unit:'US',solvedIf:n=>n.p.cvMode&&n.p.cvMode!=='fixed',solvedKey:'Cv'},
-    num('Cvr','Rated Cv (wide open)','US'), num('FL','Liquid recovery factor F_L','–') ],
+    {kind:'sn',key:'Cv',label:'Valve coefficient',unit:'Cv',solvedIf:n=>n.p.cvMode&&n.p.cvMode!=='fixed',solvedKey:'Cv'},
+    num('Cvr','Rated coefficient (wide open)','Cv'), num('FL','Liquid recovery factor F_L','–') ],
   orifice:[ {key:'spec',label:'Size by',kind:'select',opts:[['bore','Bore diameter'],['beta','β ratio (d/D)'],['find','Find bore (Run sizes it)']]},
     Object.assign(num('d','Bore diameter','D'),{show:n=>n.p.spec==='bore'}), Object.assign(num('beta','β ratio d/D','–'),{show:n=>n.p.spec==='beta'}),
     num('t','Plate thickness (blank = thin plate)','D') ],
@@ -1250,12 +1535,15 @@ const FIELDS = {
   userk:[ num('K','Resistance coefficient K','–') ],
   fitting:[ num('n','Quantity','no.') ],
 };
+function tNote(n){ return n.p.fluid==='custom' ? 'Custom fluid: the temperature is a label only. Enter the density, viscosity and vapour pressure at that temperature.' : 'Water: density, viscosity and vapour pressure follow the temperature, 0 to 100 °C at atmospheric pressure.'; }
+function setWaterT(n,T){ n.p.T=T; const w=waterProps(T===''?NaN:+T); if(w) Object.assign(n.p,w); return !!w; }
 function isSolvedMode(n,f){ const m=n.p[f.mkey]; if(f.mkey==='hMode'||f.mkey==='cvMode') return m==='find'; if(f.mkey==='Dmode') return m!=='override'; if(f.mkey==='D2mode') return m==='auto'; if(n.type==='sink') return m!=='fixed'; return m==='solved'; }
 const CURVEQ={H0:'H',Hr:'H',Hx:'H',Qr:'Q',Qx:'Q'};
 function fieldQ(n,k){ if(n.type==='pump' && CURVEQ[k]) return CURVEQ[k]; const f=(FIELDS[n.type]||[]).find(x=>x.key===k); return f&&isQ(f.unit) ? f.unit : null; }
 function fieldHtml(n,f){
   if(f.show && !f.show(n)) return '';
   if(f.kind==='sect') return `<div class="sect">${f.label}</div>`;
+  if(f.kind==='note') return `<p class="note" id="${f.id}">${f.text(n)}</p>`;
   if(f.kind==='curve'){ const c=k=>{ const v=n.p[k]; return v===''||v==null?'':esc(inVal(CURVEQ[k],v)); }, inp=(k,lab)=>`<input id="f-${k}" data-k="${k}" type="number" step="any" value="${c(k)}" aria-label="${lab}">`;
     return `<div class="sect">Pump curve at 100% speed</div>
       <table class="ctab"><thead><tr><th class="l"></th><th>Flow, ${ul('Q')}</th><th>Head, ${ul('H')}</th></tr></thead><tbody>
@@ -1274,7 +1562,7 @@ function fieldHtml(n,f){
   if(f.kind==='fluid') return `<div class="fld wide"><label for="${id}">${f.label}</label><select id="${id}" data-k="fluid">${Object.entries(FLUIDS).map(([a,b])=>`<option value="${a}"${a===v?' selected':''}>${b.n}</option>`).join('')}</select></div>`;
   return '';
 }
-function pipeHelper(){
+function pipeHelper(){   // PE100 rating at 20 °C, water: PN = 2·MRS/(C·(SDR−1)) with MRS 10 MPa, C 1.25 (ISO 4427 / AS/NZS 4130)
   return `<div class="helper">
     <div class="fld"><label for="h-mat">Size from table</label><select id="h-mat"><option value="">Choose…</option><option value="pe">PE / HDPE (OD × SDR)</option><option value="steel">Steel (DN × schedule)</option></select></div>
     <div id="h-pe" hidden><div class="fld"><label for="h-od">OD (mm)</label><select id="h-od">${PE_OD.map(o=>`<option${o===110?' selected':''}>${o}</option>`).join('')}</select></div>
@@ -1284,11 +1572,12 @@ function pipeHelper(){
     <div class="note" id="h-out"></div></div>`;
 }
 function helperCalc(){
-  const mat=$('#h-mat').value; $('#h-pe').hidden=mat!=='pe'; $('#h-st').hidden=mat!=='steel'; let id=null, note='';
-  if(mat==='pe'){ const od=+$('#h-od').value, sdr=+$('#h-sdr').value, e=Math.ceil(od/sdr*10)/10; id=od-2*e; note=`Wall ${fu('D',e,1)} (minimum, OD/SDR). Mean wall is about 5–10% thicker; edit the ID if you need it.`; }
+  const mat=$('#h-mat').value; $('#h-pe').hidden=mat!=='pe'; $('#h-st').hidden=mat!=='steel'; let id=null, note='', pr=null; const seg=(findSel()||{}).type==='segment';
+  if(mat==='pe'){ const od=+$('#h-od').value, sdr=+$('#h-sdr').value, e=Math.ceil(od/sdr*10)/10; id=od-2*e; note=`Wall ${fu('D',e,1)} (minimum, OD/SDR). Mean wall is about 5–10% thicker; edit the ID if you need it. PE100 rating at 20 °C, water: ${fu('Pg',pr=16000/(sdr-1),0)}; lower when warmer.`; }
   if(mat==='steel'){ const dn=$('#h-dn').value, sc=$('#h-sch').value; id=(STEEL[sc]||{})[dn]||null; note= id?'ASME B36.10/B36.19 ID.':`No ${sc} wall for DN${dn}.`; }
-  $('#h-out').innerHTML = id? `ID ${fu('D',id,2)}. ${note} <button class="btn" id="h-apply">Use this ID</button>` : note;
-  const b=$('#h-apply'); if(b) b.onclick=()=>{ const n=findSel(); pushUndo(); if(n.type==='reducer'){ n.p.D2=+id.toFixed(2); n.p.D2mode='override'; } else n.p.D=+id.toFixed(2); changed(true); };
+  $('#h-out').innerHTML = id? `ID ${fu('D',id,2)}. ${note} <button class="btn xs2" id="h-apply">Use this ID</button>${pr&&seg?' <button class="btn xs2" id="h-apply2">Use ID and rating</button>':''}` : note;
+  const use=rate=>()=>{ const n=findSel(); pushUndo(); if(rate) n.p.Pr=+pr.toFixed(0); if(n.type==='reducer'){ n.p.D2=+id.toFixed(2); n.p.D2mode='override'; } else n.p.D=+id.toFixed(2); changed(true); };
+  if($('#h-apply')) $('#h-apply').onclick=use(false); if($('#h-apply2')) $('#h-apply2').onclick=use(true);
 }
 function fitEditor(n){
   const rows=Object.entries(n.p.fits||{}).filter(([k])=>FIT[k]);
@@ -1314,12 +1603,24 @@ function insertReducer(segId){
   const r=newNode('reducer', x0, y0); r.p.D2=+seg.p.D; r.p.D2mode='auto'; il.to=r.id; S.links.push({id:uid(),from:r.id,to:segId});
   sel={kind:'node',id:r.id}; changed(true);
 }
+const FIXES={ insRed:['Insert reducer',insertReducer],
+  addEntr:['Add square-edged entrance',id=>{ const n=nodeById(id); if(!n) return; pushUndo(); n.p.entr='square'; changed(true); }],
+  addExit:['Add exit loss',id=>{ const n=nodeById(id); if(!n) return; pushUndo(); n.p.exit=true; changed(true); }] };
+const fixBtn=(act,id)=>FIXES[act]?` <button class="btn xs2" data-act="${act}" data-actid="${id}">${FIXES[act][0]}</button>`:'';
+function wireFixes(root){ root.querySelectorAll('[data-act]').forEach(b=>b.onclick=ev=>{ ev.stopPropagation(); FIXES[b.dataset.act][1](b.dataset.actid); }); }
+// System curve for the pump chart, worked out once per run
+let SYSC={R:null,m:{}};
+function sysCurve(n,r,qmax){
+  if(!R||!R.ok||stale||!r||r.Q==null||r.H==null) return null; if(SYSC.R!==R) SYSC={R,m:{}};
+  if(!(n.id in SYSC.m)) SYSC.m[n.id]= S.nodes.length>150 ? null : systemCurve({nodes:S.nodes,links:S.links}, S.set, n.id, [0.02,0.15,0.3,0.45,0.6,0.7,0.8,0.9,1].map(f=>f*qmax).concat(Math.abs(r.Q)).sort((a,b)=>a-b));
+  return SYSC.m[n.id]; }
 function curvePlot(n,r){
   const p=n.p, s=(+p.speed||100)/100, H0=+p.H0, Qr=+p.Qr, Hr=+p.Hr, Qx=+p.Qx, Hx=+p.Hx;
   if(!(Qx>0 && H0>0 && Qr>0)) return '';
   const qop=r&&r.Q!=null?Math.abs(r.Q):null, hop=r&&r.H!=null?r.H:null;
   const qmax=Math.max(Qx, qop||0)*1.1, hmax=Math.max(H0, hop||0)*1.15;
   const W=290, Hh=160, l=38, rt=10, t=10, b=28, X=q=>l+q/qmax*(W-l-rt), Y=h=>t+(1-h/hmax)*(Hh-t-b);
+  const sc=sysCurve(n,r,Math.max(Qx, qop||0)*1.1);
   const line=(sp)=>{ const pts=[]; for(let i=0;i<=48;i++){ const q=i/48*Qx*sp; const h=pumpH(Object.assign({},p,{speed:sp*100}),q); if(h<0) break; pts.push(`${X(q).toFixed(1)},${Y(h).toFixed(1)}`); } return pts.join(' '); };
   const nice=v=>{ const m=Math.pow(10,Math.floor(Math.log10(v))); return Math.round(v/m)*m; };
   let g=`<svg class="cplot" viewBox="0 0 ${W} ${Hh}" role="img" aria-label="Pump curve with operating point">`;
@@ -1330,18 +1631,22 @@ function curvePlot(n,r){
   g+=`<line class="ax" x1="${X(qt)}" y1="${Y(0)}" x2="${X(qt)}" y2="${Y(0)+3}"/><line class="ax" x1="${l-3}" y1="${Y(ht)}" x2="${l}" y2="${Y(ht)}"/>`;
   if(Math.abs(s-1)>1e-6) g+=`<polyline class="cv0" points="${line(1)}"/>`;
   g+=`<polyline class="cv" points="${line(s)}"/>`;
+  if(sc){ const pts=[]; for(let i=0;i<sc.length;i++){ const p=sc[i]; if(p.H>=0&&p.H<=hmax) pts.push([X(p.q),Y(p.H)]); else { const o=sc[p.H<0?i+1:i-1]; if(o&&o.H>=0&&o.H<=hmax&&p.H!==o.H){ const lim=p.H<0?0:hmax, f=(lim-o.H)/(p.H-o.H); pts.push([X(o.q+(p.q-o.q)*f),Y(lim)]); } } }
+    g+=`<polyline class="sys" points="${pts.map(a=>a.map(v=>v.toFixed(1)).join(',')).join(' ')}"/>`; }
   [[0,H0],[Qr,Hr],[Qx,Hx]].forEach(([q,h])=>g+=`<circle class="pt" cx="${X(q)}" cy="${Y(h)}" r="2.6"/>`);
-  if(qop!=null && hop!=null && isFinite(hop)){ const lx=X(qop), ly=Y(hop), right=lx<W*0.55;
-    g+=`<line class="ax" x1="${lx}" y1="${ly}" x2="${lx}" y2="${Y(0)}" stroke-dasharray="2 3"/><circle class="op" cx="${lx}" cy="${ly}" r="4.5"/><text class="opl" x="${right?lx+8:lx-8}" y="${Math.min(Y(0)-6, ly+18)}" text-anchor="${right?'start':'end'}">${fu('Q',qop,1)} · ${fu('H',hop,1)}</text>`; }
+  if(qop!=null && hop!=null && isFinite(hop)){ const lx=X(qop), ly=Y(hop), right=lx<W*0.5;
+    g+=`<line class="ax" x1="${lx}" y1="${ly}" x2="${lx}" y2="${Y(0)}" stroke-dasharray="2 3"/><circle class="op" cx="${lx}" cy="${ly}" r="4.5"/><text class="opl" x="${right?lx+8:lx-8}" y="${Y(0)-7}" text-anchor="${right?'start':'end'}">${fu('Q',qop,1)} · ${fu('H',hop,1)}</text>`; }
   g+=`</svg>`;
-  return g+`<p class="note">Solid line: curve at ${fmt(s*100,0)}% speed${Math.abs(s-1)>1e-6?'; dashed: 100% speed':''}. Dots: your three points. Blue: operating point.</p>`;
+  return g+`<p class="note">Solid line: curve at ${fmt(s*100,0)}% speed${Math.abs(s-1)>1e-6?'; dashed: 100% speed':''}. Dots: your three points. Blue dot: operating point. ${sc?'Blue line: system curve, the head the network needs at each flow with control valves held at their present opening.':'The system curve is not drawn because the flow through this pump is fixed elsewhere in the network, or the network is too large.'}</p>`;
 }
 function resultHtml(n){
   if(!R) return '';
   const r=R.res&&R.res[n.id]; let h='<div class="sect">Results</div>';
   if(stale) h+='<div class="msg w">Inputs changed since the last run. Press Run.</div>';
-  ((r&&r.msgs)||[]).forEach(m=>h+=`<div class="msg ${m.sev}">${esc(m.msg)}${m.act==='insRed'?` <button class="btn xs2" data-insred="${n.id}">Insert reducer</button>`:''}</div>`);
+  ((r&&r.msgs)||[]).forEach(m=>h+=`<div class="msg ${m.sev}">${esc(m.msg)}${fixBtn(m.act,n.id)}</div>`);
   if(!R.ok||!r||r.Q==null) return h;
+  if(r.shut||r.dead){ h+=`<div class="msg n">${r.shut?(n.type==='pump'?'This pump is stopped and isolated in this case. It passes no flow.':'This line is closed in this case. It passes no flow.'):'Closed lines or stopped pumps cut this unit off in this case. It has no flow, and its pressure is not known.'}</div>`;
+    return h+(r.Pin!=null||r.Pout!=null?`<div class="kv"><span>Pressure on the inlet side</span><span>${fu('Pg',r.Pin,2)}</span><span>Pressure on the outlet side</span><span>${fu('Pg',r.Pout,2)}</span></div>`:''); }
   const kv=[], P=(a,b)=>kv.push([a,b]);
   P('Flow',fu('Q',r.Q,3));
   if(n.type==='reducer'){ P('Inlet ID',fu('D',r.D,1)); P('Outlet ID',fu('D',r.Dout,1)); P('Included angle',`${fmt(reducerAngle(n.p),0)}°`); }
@@ -1358,14 +1663,19 @@ function resultHtml(n){
   if(r.dPstat) P('Static ΔP',fu('dP',r.dPstat,3));
   if(r.dPoth) P(n.type==='cv'?'Valve ΔP':'Fixed ΔP',fu('dP',r.dPoth,3));
   if(r.wideOpen) P('Wide open: flow',fu('Q',r.wideOpen.Q,2));
-  if(n.type==='cv'){ if(r.Cv!=null) P(n.p.cvMode&&n.p.cvMode!=='fixed'?'Required Cv':'Cv',fmt(r.Cv,2)); if(r.cvPct!=null) P('Share of rated Cv',`${fmt(r.cvPct,0)} %`); if(r.dPchoked!=null) P('Choked-flow ΔP limit (IEC 60534)',fu('dP',r.dPchoked,1)); }
+  if(n.type==='cv'){ if(r.Cv!=null) P(n.p.cvMode&&n.p.cvMode!=='fixed'?`Required ${ul('Cv')}`:ul('Cv'),fuv('Cv',r.Cv,2)); if(r.cvPct!=null) P(`Share of rated ${ul('Cv')}`,`${fmt(r.cvPct,0)} %`); if(r.dPchoked!=null) P('Choked-flow ΔP limit (IEC 60534)',fu('dP',r.dPchoked,1)); }
   if(n.type==='pump'){ P('Head',fu('H',r.H,3)); P('Pressure rise',fu('dP',-r.dPpump,2));
     if(r.pctRated!=null) P('Flow vs rated',`${fmt(r.pctRated,0)} %`);
     P('Hydraulic power',fu('P',r.Phyd,2)); if(r.Pshaft!=null){ P('Shaft power',fu('P',r.Pshaft,2)); P('Motor (API 610 margin)',r.motorEach?`${r.motorEach} kW IEC`+(ul('P')!=='kW'?` (${fu('P',r.motorEach,1)})`:''):'over 2000 kW'); }
-    if(r.PinStatic!=null) P('Static pressure at inlet',fu('Pg',r.PinStatic,2)); if(r.NPSHa!=null) P('NPSH available',fu('H',r.NPSHa,2)); if(r.NPSHmargin!=null) P('NPSH margin',fu('H',r.NPSHmargin,2)); }
+    if(r.eff!=null) P('Efficiency at this flow',`${fmt(r.eff,1)} %`); if(r.Pso!=null) P('Discharge pressure at no flow',fu('Pg',r.Pso,1));
+    if(r.PinStatic!=null) P('Static pressure at inlet',fu('Pg',r.PinStatic,2)); if(r.NPSHa!=null) P('NPSH available',fu('H',r.NPSHa,2)); if(r.NPSHr!=null) P('NPSH required at this flow',fu('H',r.NPSHr,2)); if(r.NPSHmargin!=null) P('NPSH margin',fu('H',r.NPSHmargin,2)); }
   if(r.dP!=null){ P('Total ΔP',fu('dP',r.dP,3)); P('Total ΔP as head',fu('H',r.dP*1000/(r.rho*G),3)); }
-  if(r.Pin!=null && r.Pout!=null && r.Pin!==r.Pout){ P('Pressure in',fu('Pg',r.Pin,2)); P('Pressure out',fu('Pg',r.Pout,2)); }
-  else if(r.P!=null) P('Pressure',fu('Pg',r.P,2));
+  if(r.Pin!=null && r.Pout!=null && r.Pin!==r.Pout){ P('Total pressure in',fu('Pg',r.Pin,2)); P('Total pressure out',fu('Pg',r.Pout,2)); if(r.PoutStatic!=null&&r.v) P('Static pressure out',fu('Pg',r.PoutStatic,2)); }
+  else if(r.P!=null){ const pp=(n.type==='source'||n.type==='sink')&&n.p.bt==='pipe'&&r.D!==0&&r.Ptot!=null; P(pp?'Static pressure':'Pressure',fu('Pg',r.P,2)); if(pp) P('Total pressure',fu('Pg',r.Ptot,2)); }
+  if(r.Php!=null) P('Static pressure at high point',fu('Pg',r.Php,2));
+  if(r.Pjet!=null) P('Lowest pressure in the jet',fu('Pa',r.Pjet+(+S.set.Patm||101.325),1));
+  if(r.Pnf!=null && (r.Pr!=null||r.PnfPump)) P('Highest pressure, line blocked',fu('Pg',r.Pnf,0));
+  if(r.Pr!=null) P('Pipe pressure rating',fu('Pg',r.Pr,0));
   if(r.zout!=null && (n.type==='sink'||n.type==='segment'||n.type==='source')) P('Elevation',fu('L',r.zout,2));
   if(r.v) P('API RP 14E erosional velocity',`${fmt(r.vePct,1)} % used`);
   if(r.margin!=null) P('Margin over minimum',fu('dP',r.margin,2));
@@ -1381,7 +1691,7 @@ function resultHtml(n){
 }
 function settingsPanel(){
   const st=S.set;
-  return `<div class="about"><b>Line Hydraulics Builder v1.0</b> by Johann Cruz, 15 Nov 2026.<div class="ded">Dedicated to the friends and colleagues who keep me going: Richard Clemente, Raphael Angelo Domingo, Jamieson Hicks, Jeff Magadia, Galileo Montalbo, Lillie Pepper, Haribaskar Punacheri, Isiah Jonas Ranos, Mark Lester Real, Jeazel Regonaos and Lawrence Sumera.</div>Screening and design-check tool for steady, single-phase, incompressible liquid flow. Provided without warranty. Check results independently before you use them in design or in issued documents.<div class="docs"><a href="https://cruzjohann.github.io/engcalc/hydraulics/docs/Line-Hydraulics-Builder-Guide.pdf" target="_blank" rel="noopener">User guide (PDF)</a> · <a href="https://cruzjohann.github.io/engcalc/hydraulics/docs/Line-Hydraulics-Technical-Reference.pdf" target="_blank" rel="noopener">Technical reference: equations and methods (PDF)</a></div></div>
+  return `<div class="about"><b>Line Hydraulics Builder v${APP_VERSION}</b> by Johann Cruz, ${APP_DATE}. <button class="lnk" id="bLog">What changed</button><div class="ded">Dedicated to the friends and colleagues who keep me going: Richard Clemente, Raphael Angelo Domingo, Jamieson Hicks, Jeff Magadia, Galileo Montalbo, Lillie Pepper, Haribaskar Punacheri, Isiah Jonas Ranos, Mark Lester Real, Jeazel Regonaos and Lawrence Sumera.</div>Screening and design-check tool for steady, single-phase, incompressible liquid flow. Provided without warranty. Check results independently before you use them in design or in issued documents.<div class="docs"><a href="https://cruzjohann.github.io/engcalc/hydraulics/docs/Line-Hydraulics-Builder-Guide.pdf" target="_blank" rel="noopener">User guide (PDF)</a> · <a href="https://cruzjohann.github.io/engcalc/hydraulics/docs/Line-Hydraulics-Technical-Reference.pdf" target="_blank" rel="noopener">Technical reference: equations and methods (PDF)</a></div></div>
     <h3>Settings</h3><div class="kind">Apply to the whole diagram</div>
     <div class="sect">Units of measure</div>
     <div class="fld wide"><label for="s-upre">Unit system</label><select id="s-upre">${Object.entries(UPRESETS).map(([k,v])=>`<option value="${k}"${unitPreset()===k?' selected':''}>${v[0]}</option>`).join('')}${unitPreset()?'':'<option value="" selected>Custom</option>'}</select></div>
@@ -1405,21 +1715,27 @@ function settingsPanel(){
       <li>Click units in the left list to add them after the selected unit, or drag them onto the drawing. Drop a unit on a connection to insert it.</li>
       <li>Drag from a right-hand dot to another unit to connect. Only a Splitter has several outlets and only a Combiner has several inlets.</li>
       <li>Fittings, entrance and exit go inside a Pipe segment.</li>
+      <li>To select several units, hold Shift and click them, or press <b>Select</b> on the drawing (or hold Shift) and drag a box round them. Then move, duplicate, copy, delete or edit them together.</li>
+      <li>A Pipe segment can be closed and a Pump stopped in one case and not in another. Use this for standby pumps and isolated lines.</li>
+      <li>Save downloads the diagram as a .json file. Open loads it again. The page also keeps your last diagram in this browser.</li>
     </ol>
     <div class="sect">Method</div>
-    <p class="note">Friction: Darcy–Weisbach. Colebrook–White from Re 2100 up, including the transition zone (conservative); 64/Re below Re 1800; straight ramp between 1800 and 2100. Fittings: Hooper 2K, K = K₁/Re + K∞(1 + 1/D[in]). Reducers, orifices: Hooper 1988. Control valve: ΔP[kPa] = SG·(11.56·Q/Cv)², SG = ρ/999 (water at 15 °C). Static: ρ·g·Δz. Head: ΔP/(ρ·g). Network: Newton–Raphson on all pressures and flows together.</p>
-    <p class="note">Pump curve: quadratic through shutoff, rated and runout points; affinity laws for speed. For pumps in parallel, draw each pump as its own block between a Splitter and a Combiner. NPSHa = (P_suction + P_atm − P_v)/(ρg). Pressures in this tool are total pressures (static + velocity pressure), because the energy balance has no kinetic-energy term, so the velocity head is already in P_suction; static pressure = P − ρv²/2. Motor: next IEC size above shaft power × 1.25 (≤22 kW), × 1.15 (≤55 kW) or × 1.10, per API 610. Control valve: flow, outlet-pressure and inlet-pressure setpoints each fix one value and Run finds the ΔP and required Cv; choked limit ΔP = F_L²(P₁ − F_F·P_v), IEC 60534.</p>
-    <div class="sect">Validation (v1.0, 15 Nov 2026)</div>
-    <p class="note">Formulas checked against the open-source <i>fluids</i> library and the published Hooper tables: friction factor, all 30 fitting K values, reducers and expanders, orifices, valve Cv (IEC 60534) and the choked-flow factor. Network results checked against a separately written solver on 6 hand-built networks covering every unit and mode and 588 random networks: flows within 0.000001 m³/h and pressures within 0.0001 kPa. Use is limited to steady, single-phase, incompressible liquid flow.</p>
-    <p class="note">Keys: Delete removes the selection, Ctrl+Z undoes, Ctrl+D duplicates, Ctrl+Enter runs.</p>`;
+    <p class="note">Friction: Darcy–Weisbach. Colebrook–White from Re 2100 up, including the transition zone (conservative); 64/Re below Re 1800; straight ramp between 1800 and 2100. Fittings: Hooper 2K, K = K₁/Re + K∞(1 + 1/D[in]). Reducers, orifices: Hooper 1988. Control valve: ΔP[kPa] = SG·(11.56·Q/Cv)², SG = ρ/999 (water at 15 °C); Kv = Cv/1.156. Static: ρ·g·Δz. Head: ΔP/(ρ·g). Network: Newton–Raphson on all pressures and flows together.</p>
+    <p class="note">Pump curve: H = H₀ − A·Qⁿ through shutoff, rated and runout points, so it always falls from shutoff; affinity laws for speed. For pumps in parallel, draw each pump as its own block between a Splitter and a Combiner. NPSHa = (P_suction + P_atm − P_v)/(ρg). Pressures in this tool are total pressures (static + velocity pressure), because the energy balance has no kinetic-energy term, so the velocity head is already in P_suction; static pressure = P − ρv²/2. Motor: next IEC size above shaft power × 1.25 (≤22 kW), × 1.15 (≤55 kW) or × 1.10, per API 610. Control valve: flow, outlet-pressure and inlet-pressure setpoints each fix one value and Run finds the ΔP and required Cv; choked limit ΔP = F_L²(P₁ − F_F·P_v), IEC 60534. A choked valve is held at its choked flow.</p>
+    <p class="note">A pressure at a Tank or vessel is the pressure in still liquid. A pressure at a Point in a pipe is the static pressure, what a gauge on the pipe reads. Water properties: density Kell (1975), viscosity IAPWS SR6-08, vapour pressure Wagner and Pruss (1993). High point: static pressure at the top of the segment. Orifice cavitation: pressure in the jet with contraction 0.63 + 0.37β⁶ (Weisbach). Line blocked: highest Source pressure plus pump shutoff head, no flow and no friction.</p>
+    <div class="sect">Validation (v${APP_VERSION}, ${APP_DATE})</div>
+    <p class="note">Formulas are checked against the open-source <i>fluids</i> and CoolProp libraries: friction factor, fittings, reducers and expanders, valve coefficients (also choked) and water properties. Networks are checked against a second solver, written separately in Python. The test scripts and results are on the project page: <a href="https://github.com/cruzjohann/engcalc/tree/main/hydraulics/tests" target="_blank" rel="noopener">hydraulics/tests</a>. Use is limited to steady, single-phase, incompressible liquid flow.</p>
+    <p class="note">Keys: Ctrl+S saves, Ctrl+O opens, Ctrl+Z undoes, Ctrl+Y redoes, Ctrl+A selects all, Ctrl+C and Ctrl+V copy and paste, Ctrl+D duplicates, Delete removes the selection, Ctrl+Enter runs.</p>`;
 }
+let ADV=false;
 function renderPanel(){
   const el=$('#panel'), s=findSel();
-  if(!s){ el.innerHTML=settingsPanel();
+  if(!s){ el.innerHTML=settingsPanel(); $('#bLog').onclick=openLog;
     el.querySelectorAll('[data-s]').forEach(inp=>{ inp.addEventListener('focus',()=>pushUndo(),{once:true}); inp.addEventListener('input',()=>{ let v=parseFloat(inp.value); if(isFinite(v)&&inp.dataset.q) v=fromU(inp.dataset.q,v); S.set[inp.dataset.s]=isFinite(v)?v:0; changed(false,true); }); });
     const up=$('#s-upre'); up.onchange=()=>{ if(!up.value) return; pushUndo(); S.set.units=presetUnits(up.value); changed(true); };
     el.querySelectorAll('[data-u]').forEach(sl=>sl.onchange=()=>{ pushUndo(); S.set.units=Object.assign(presetUnits('si'), S.set.units||{}, {[sl.dataset.u]:sl.value}); changed(true); });
     return; }
+  if(sel.kind==='group'){ groupPanel(el); return; }
   if(sel.kind==='link'){ const a=nodeById(s.from), b=nodeById(s.to), lr=R&&R.ok&&R.lres[s.id];
     el.innerHTML=`<h3>Connection</h3><div class="kind">${esc(a?a.name:'')} → ${esc(b?b.name:'')}</div>
       ${a&&a.type==='splitter'?`<p class="note">Set this outlet's flow on ${esc(a.name)}.</p>`:''}
@@ -1429,18 +1745,21 @@ function renderPanel(){
   const n=s, T=TYPES[n.type];
   let h=`<h3>${esc(n.name)}</h3><div class="kind">${T.label} · ${T.sub}</div>
     <div class="fld wide"><label for="f-name">Name</label><input id="f-name" data-k="__name" type="text" value="${esc(n.name)}" style="font-family:var(--font-body)"></div>`;
-  (FIELDS[n.type]||[]).forEach(f=>{ h+=fieldHtml(n,f); });
-  if(n.type==='segment'){ h+=pipeHelper(); h+=fitEditor(n); }
+  (FIELDS[n.type]||[]).forEach(f=>{ if(!f.adv) h+=fieldHtml(n,f); });
+  if(n.type==='segment'){ const adv=FIELDS.segment.filter(f=>f.adv); h+=pipeHelper(); h+=fitEditor(n);
+    h+=`<details class="adv"${ADV||adv.some(f=>hasV(n.p[f.key]))?' open':''}><summary>Pressure rating and high point</summary>${adv.map(f=>fieldHtml(n,f)).join('')}<p class="note">Leave blank to skip a check. The rating is compared with the operating pressure and with the pressure if the line is blocked. A high point is a crest inside the segment, higher than both ends; with no distance, the lowest possible pressure is used.</p></details>`; }
   if(n.type==='reducer'){ h+=pipeHelper().replace('Size from table','Outlet size from table'); }
   if(n.type==='orifice') h+=`<p class="note">Thin, sharp-edged plate (Hooper 1988). A plate thickness applies Hooper's thick-orifice factor. Find bore sizes a restriction orifice: fix a flow and a pressure elsewhere and Run returns the bore.</p>`;
   if(n.type==='splitter') h+=splitEditor(n);
   if(n.type==='splitter'||n.type==='combiner') h+=`<p class="note">No pressure drop here. Put the tee (run or branch) inside the Pipe segment on each leg.</p>`;
+  if(n.type==='source'||n.type==='sink') h+=`<p class="note">Tank or vessel: the pressure is in still liquid, so the pipe needs an entrance or exit loss. Point in a pipe: the pressure is what a gauge on the pipe reads.</p>`;
   if(n.type==='sink') h+=`<p class="note">The minimum pressure is only checked when Pressure is Solved. Leave it blank if there is none.</p>`;
-  if(CASEF[n.type] && S.cases.length>1) h+=`<p class="note">Flow, pressure and mode values on this unit belong to the case “${esc(S.cases[S.ci].name)}”.</p>`;
+  if(CASEF[n.type] && S.cases.length>1) h+=`<p class="note">${n.type==='segment'?'Open or Closed':n.type==='pump'?'Running or Stopped, head mode, head and speed':'Flow, pressure and mode values'} on this unit ${n.type==='segment'?'belongs':'belong'} to the case “${esc(S.cases[S.ci].name)}”.</p>`;
   h+=`<div id="pres">${resultHtml(n)}</div>
     <div class="row"><button class="btn" id="bDup">Duplicate</button><button class="btn danger" id="bDel">Delete unit</button></div>
     <datalist id="roughlist">${ROUGH.map(([v,l])=>`<option value="${inVal('D',v)}">${l}</option>`).join('')}</datalist>`;
   el.innerHTML=h;
+  { const d=el.querySelector('details.adv'); if(d) d.ontoggle=()=>{ ADV=d.open; }; }
   el.querySelectorAll('[data-k]').forEach(inp=>{
     inp.addEventListener('focus',()=>pushUndo(),{once:true});
     const ev = inp.tagName==='SELECT'||inp.type==='checkbox' ? 'change' : 'input';
@@ -1452,6 +1771,7 @@ function renderPanel(){
         if(k==='mode'){ const Qin=(R&&R.ok&&R.res[n.id]&&R.res[n.id].Q)||0;
           S.links.filter(l=>l.from===n.id&&l.split!=null&&l.split!==''&&isFinite(+l.split)).forEach(l=>{ l.split = inp.value==='flow' ? +(Qin*(+l.split)/100).toFixed(3) : (Qin>0? +((+l.split)/Qin*100).toFixed(3) : 0); }); }
         n.p[k]=inp.value;
+        if(k==='fluid' && inp.value==='watT') setWaterT(n, hasV(n.p.T)&&waterProps(+n.p.T)?+n.p.T:20);
         if(k==='fluid' && FLUIDS[inp.value].rho){ const F=FLUIDS[inp.value]; n.p.rho=F.rho; n.p.mu=F.mu; n.p.T=F.T; n.p.Pv=F.Pv; }
         if(k==='hMode' && inp.value==='curve'){ const r=R&&R.ok&&R.res[n.id]; const H=(r&&r.H>0?r.H:(+n.p.H||30)), Q=(r&&r.Q>0?r.Q:(+n.p.Qr||30));
           if(n.p.H0===''||n.p.H0==null){ n.p.H0=+(1.25*H).toFixed(1); n.p.Hr=+H.toFixed(1); n.p.Qr=+Q.toFixed(1); n.p.Qx=+(1.5*Q).toFixed(1); n.p.Hx=+(0.6*H).toFixed(1); } }
@@ -1463,9 +1783,10 @@ function renderPanel(){
         if(/Mode$/.test(k)){ const f=(FIELDS[n.type]||[]).find(x=>x.mkey===k); const r=R&&R.ok&&R.res[n.id]; if(f && r && r[f.solvedKey]!=null && !isSolvedMode(n,f) && (n.p[f.key]===''||n.p[f.key]==null)) n.p[f.key]=+(+r[f.solvedKey]).toFixed(3); }
         changed(true); return; }
       let v=parseFloat(inp.value); const fq0=fieldQ(n,k); if(fq0 && isFinite(v)) v=fromU(fq0,v);
-      if(['Pmin','t','D1','Cvr','NPSHr','eff','Qr','H0','Hr','Qx','Hx','Qset','Pset'].includes(k)) n.p[k]= inp.value.trim()===''? '' : (isFinite(v)?v:'');
-      else n.p[k]=isFinite(v)?v:0;
-      if((k==='rho'||k==='mu'||k==='T'||k==='Pv') && n.type==='source'){ n.p.fluid='custom'; const fs=$('#f-fluid'); if(fs) fs.value='custom'; }
+      n.p[k]=isFinite(v)?v:'';   // a blank stays blank, so the checks can ask for it
+      if(n.type==='source'){
+        if(k==='T' && isWater(n.p.fluid)){ n.p.fluid='watT'; setWaterT(n,n.p.T); $('#f-fluid').value='watT'; ['rho','mu','Pv'].forEach(q=>{ $('#f-'+q).value=inVal(fieldQ(n,q),n.p[q]); }); }
+        else if(k==='rho'||k==='mu'||k==='Pv'){ n.p.fluid='custom'; $('#f-fluid').value='custom'; $('#tnote').textContent=tNote(n); } }
       changed(false,true);
     });
   });
@@ -1474,12 +1795,26 @@ function renderPanel(){
   el.querySelectorAll('[data-rmfit]').forEach(b=>b.onclick=()=>{ pushUndo(); delete n.p.fits[b.dataset.rmfit]; changed(true); });
   const af=$('#f-addfit'); if(af) af.onchange=()=>{ if(!af.value) return; pushUndo(); n.p.fits=n.p.fits||{}; n.p.fits[af.value]=(+n.p.fits[af.value]||0)+1; const k=af.value; changed(true); const fi=$('#fit-'+k); if(fi) fi.focus(); };
   el.querySelectorAll('[data-split]').forEach(inp=>{ const l=S.links.find(x=>x.id===inp.dataset.split); inp.addEventListener('focus',()=>pushUndo(),{once:true}); inp.addEventListener('input',()=>{ let v=parseFloat(inp.value); if(isFinite(v)&&n.p.mode==='flow') v=fromU('Q',v); if(isFinite(v)) l.split=v; else delete l.split; changed(false,true); }); });
-  $('#bDel').onclick=deleteSel; $('#bDup').onclick=duplicateSel; wireInsRed();
+  $('#bDel').onclick=deleteSel; $('#bDup').onclick=duplicateSel; wireFixes(el);
 }
-function wireInsRed(){ document.querySelectorAll('#panel [data-insred]').forEach(b=>b.onclick=()=>insertReducer(b.dataset.insred)); }
+// several units selected: shared edits and group actions
+function groupPanel(el){
+  const ns=selIds().map(nodeById), segs=ns.filter(n=>n.type==='segment'), cnt={}; ns.forEach(n=>cnt[TYPES[n.type].label]=(cnt[TYPES[n.type].label]||0)+1);
+  const same=k=>{ const v=segs[0].p[k]; return segs.every(x=>x.p[k]===v)?v:null; };
+  const f=(k,lab,q)=>{ const v=same(k); return `<div class="fld"><label for="g-${k}">${lab}</label><input id="g-${k}" data-g="${k}" type="number" step="any" placeholder="${v==null?'mixed':''}" value="${v==null?'':esc(inVal(q,v))}"><span class="u">${ul(q)}</span></div>`; };
+  el.innerHTML=`<h3>${ns.length} units selected</h3><div class="kind">${Object.entries(cnt).map(([a,b])=>`${b} × ${a}`).join(', ')}</div>
+    ${segs.length?`<div class="sect">Edit ${segs.length} Pipe segment${segs.length>1?'s':''} together</div>${f('D','Inside diameter','D')}${f('eps','Roughness','D')}${f('allow','Length allowance','%')}${f('Pr','Pipe pressure rating','Pg')}
+      <div class="fld wide"><label for="g-st">In this case</label><select id="g-st"><option value="">${same('st')==null?'Mixed':'No change'}</option><option value="open">Open</option><option value="closed">Closed</option></select></div>
+      <p class="note">A box left as it is, or left blank, changes nothing.</p><button class="btn primary" id="g-go">Apply to ${segs.length} segment${segs.length>1?'s':''}</button>`:''}
+    <div class="row"><button class="btn" id="bDup">Duplicate</button><button class="btn" id="bCopy">Copy</button><button class="btn danger" id="bDel">Delete ${ns.length} units</button></div>
+    <p class="note">Drag any of the selected units to move them all.</p>`;
+  if(segs.length) $('#g-go').onclick=()=>{ pushUndo(); el.querySelectorAll('[data-g]').forEach(i=>{ if(i.value===i.defaultValue||i.value.trim()==='') return; const k=i.dataset.g, v=parseFloat(i.value); if(isFinite(v)) segs.forEach(x=>x.p[k]= k==='allow'?v:fromU(k==='Pr'?'Pg':'D',v)); });
+    const st=$('#g-st').value; if(st) segs.forEach(x=>x.p.st=st); changed(true); toast(`${segs.length} segment${segs.length>1?'s':''} updated.`); };
+  $('#bDup').onclick=duplicateSel; $('#bCopy').onclick=copySel; $('#bDel').onclick=deleteSel;
+}
 function updatePanelResults(){
   const n=findSel(); if(!n||sel.kind!=='node') { if(!n) return; renderPanel(); return; }
-  const pr=$('#pres'); if(pr){ pr.innerHTML=resultHtml(n); wireInsRed(); }
+  const pr=$('#pres'); if(pr){ pr.innerHTML=resultHtml(n); wireFixes(pr); }
   const r=R&&R.ok&&R.res[n.id];
   document.querySelectorAll('#panel [data-sv]').forEach(i=>{ const v=r&&r[i.dataset.sv]; i.value = v!=null ? (i.dataset.q?fuv(i.dataset.q,v,3):fmt(v,3)) : ''; });
   { const nn=sel&&sel.kind==='node'&&nodeById(sel.id); if(nn&&nn.type==='reducer'){ const z=redSizes(nn); document.querySelectorAll('#panel [data-red]').forEach(i=>{ const v=z[i.dataset.red]; i.value=v?fuv('D',v,3):''; }); } }
@@ -1488,26 +1823,25 @@ function updatePanelResults(){
 function deleteSel(){
   const s=findSel(); if(!s) return; pushUndo();
   if(sel.kind==='link') S.links=S.links.filter(l=>l!==s);
+  else if(sel.kind==='group'){ const g=new Set(selIds()); S.links=S.links.filter(l=>!g.has(l.from)&&!g.has(l.to)); S.nodes=S.nodes.filter(n=>!g.has(n.id)); toast(`${g.size} units deleted. Undo brings them back.`); }
   else { const ins=S.links.filter(l=>l.to===s.id), outs=S.links.filter(l=>l.from===s.id);
     S.links=S.links.filter(l=>l.to!==s.id&&l.from!==s.id);
     if(ins.length===1&&outs.length===1&&nodeById(outs[0].to).type!=='source') S.links.push({id:uid(),from:ins[0].from,to:outs[0].to});
     S.nodes=S.nodes.filter(n=>n!==s); }
   sel=null; changed(true);
 }
-function duplicateSel(){ const s=findSel(); if(!s||sel.kind!=='node') return; pushUndo();
-  const c=JSON.parse(JSON.stringify(s)); c.id=uid(); c.x+=30; c.y+=NH+30; c.name=s.name+' copy'; if(c.autoName) c.name=nextName(c.type); S.nodes.push(c); sel={kind:'node',id:c.id}; changed(true); }
+function takeSel(){ const g=new Set(selIds()); return g.size ? JSON.parse(JSON.stringify({nodes:S.nodes.filter(n=>g.has(n.id)), links:S.links.filter(l=>g.has(l.from)&&g.has(l.to))})) : null; }
+function putUnits(c,dx,dy){ const map={}, base=s=>s.replace(/ copy( \d+)?$/,'');
+  const nodes=c.nodes.map(n=>{ const m=JSON.parse(JSON.stringify(n)); map[n.id]=m.id=uid(); m.x+=dx; m.y+=dy; return m; });
+  nodes.forEach(m=>{ const used=new Set(S.nodes.map(n=>n.name)), auto=new RegExp('^'+TYPES[m.type].pre+' \\d+$'); if(m.autoName||auto.test(m.name)) m.name=nextName(m.type); else if(used.has(m.name)){ const b=base(m.name); let i=1, t=b+' copy'; while(used.has(t)) t=`${b} copy ${++i}`; m.name=t; } S.nodes.push(m); });
+  c.links.forEach(l=>{ const k=JSON.parse(JSON.stringify(l)); k.id=uid(); k.from=map[l.from]; k.to=map[l.to]; S.links.push(k); });
+  setGroup(nodes.map(n=>n.id)); changed(true); }
+function duplicateSel(){ const c=takeSel(); if(!c) return; pushUndo(); const h=Math.max(...c.nodes.map(n=>n.y))-Math.min(...c.nodes.map(n=>n.y)); putUnits(c,c.nodes.length>1?0:30,Math.max(NH,h+NH)+30); }
+function copySel(){ const c=takeSel(); if(!c) return; CLIP=c; CLIP.k=0; toast(`${c.nodes.length} unit${c.nodes.length>1?'s':''} copied. Press Ctrl+V to paste.`); }
+function pasteSel(){ if(!CLIP) return; pushUndo(); CLIP.k++; putUnits(CLIP,40*CLIP.k,40*CLIP.k); }
 
 /* ---------- results drawer ---------- */
-function applySolved(i){
-  const sv=R.solved[i]; const n=nodeById(sv.id); if(!n) return; pushUndo();
-  if(sv.f==='Q') n.p.Q=+sv.v.toFixed(4);
-  else if(sv.f==='P') n.p.P=+sv.v.toFixed(3);
-  else if(sv.f==='H') n.p.H=+sv.v.toFixed(3);
-  else if(sv.f==='Cv') n.p.Cv=+sv.v.toFixed(3);
-  else if(sv.f==='bore') n.p.d=+sv.v.toFixed(2);
-  else if(sv.f==='split'){ const l=S.links.find(x=>x.id===sv.link); if(l){ l.split=+sv.v.toFixed(4); n.p.mode='flow'; } }
-  sv.applied=true; save(); renderDrawer(); if(sel&&sel.kind==='node'&&sel.id===n.id) renderPanel();
-}
+const allShut=()=>S.nodes.some(isShut);
 function renderDrawer(){
   const el=$('#dbody'); $('#drawer').classList.toggle('stale', stale && tab!=='checks');
   const T=t=>{ document.querySelectorAll('.tab[data-tab]').forEach(b=>b.classList.toggle('on',b.dataset.tab===tab)); };
@@ -1516,30 +1850,31 @@ function renderDrawer(){
   if(!R||!S.nodes.length){ el.innerHTML='<div class="empty">Add a Source to start. Press Run to solve.</div>'; return; }
   if(tab==='checks'){
     if(!R.checks.length){ el.innerHTML='<div class="empty">No problems found.</div>'; return; }
-    el.innerHTML=`<ul class="checks">${R.checks.slice().sort((a,b)=>a.sev===b.sev?0:a.sev==='e'?-1:1).map(c=>`<li data-node="${c.id||''}"><span class="sev ${c.sev}">${c.sev==='e'?'Error':'Warning'}</span><span><b>${esc(nm(c.id))}</b>: ${esc(c.msg)}</span></li>`).join('')}</ul>`;
+    el.innerHTML=`<ul class="checks">${R.checks.slice().sort((a,b)=>a.sev===b.sev?0:a.sev==='e'?-1:1).map(c=>`<li data-node="${c.id||''}"><span class="sev ${c.sev}">${c.sev==='e'?'Error':'Warning'}</span><span><b>${esc(nm(c.id))}</b>: ${esc(c.msg)}${c.id?fixBtn(c.act,c.id):''}</span></li>`).join('')}</ul>`;
   } else if(!R.ok){ el.innerHTML=`<div class="empty">${esc(R.status)} <button class="btn" id="goChecks">Show checks</button></div>`; $('#goChecks').onclick=()=>setTab('checks'); return; }
   else if(tab==='lines'){
-    if(!R.lines.length){ el.innerHTML='<div class="empty">No complete line yet. Connect a Source through to a Sink.</div>'; return; }
+    if(!R.lines.length){ el.innerHTML=`<div class="empty">${allShut()?'No open line from a Source to a Sink in this case.':'No complete line yet. Connect a Source through to a Sink.'}</div>`; return; }
     el.innerHTML=`<table><thead><tr><th>Line</th><th>Flow at end<br>${ul('Q')}</th><th>Pipe length<br>${ul('L')}</th><th>Static ΔP<br>${ul('dP')}</th><th>Friction + fittings<br>${ul('dP')}</th><th>Valves + fixed<br>${ul('dP')}</th><th>Pump<br>${ul('dP')}</th><th>Total ΔP<br>${ul('dP')}</th><th>Total head<br>${ul('H')}</th><th>Start P<br>${ul('Pg')}</th><th>End P<br>${ul('Pg')}</th><th>Max velocity<br>${ul('v')}</th><th>Max gradient<br>${ul('grad')}</th></tr></thead><tbody>${
       R.lines.map(l=>`<tr data-node="${l.to}"><td>${esc(nm(l.from))} → ${esc(nm(l.to))}</td><td>${fuv('Q',l.Q,2)}</td><td>${fuv('L',l.L,1)}</td><td>${fuv('dP',l.dPstat,2)}</td><td>${fuv('dP',l.dPdyn,2)}</td><td>${fuv('dP',l.dPoth,2)}</td><td>${l.dPpump?fuv('dP',-l.dPpump,2):'–'}</td><td>${fuv('dP',l.total,2)}</td><td>${fuv('H',l.head,2)}</td><td>${fuv('Pg',l.Pstart,2)}</td><td>${fuv('Pg',l.Pend,2)}</td><td>${fuv('v',l.vmax,3)}</td><td>${fuv('grad',l.kpa100,3)}</td></tr>`).join('')}</tbody></table>`;
   } else if(tab==='elems'){
     const rows=R.order.map(id=>[nodeById(id),R.res[id]]).filter(([n,r])=>n&&r&&r.Q!=null);
     el.innerHTML=`<table><thead><tr><th>Unit</th><th class="l">Type</th><th>Flow<br>${ul('Q')}</th><th>ID<br>${ul('D')}</th><th>Velocity<br>${ul('v')}</th><th>Re</th><th>f / K</th><th>Friction + fittings<br>${ul('dP')}</th><th>Static<br>${ul('dP')}</th><th>Pump / valve / fixed<br>${ul('dP')}</th><th>Total ΔP<br>${ul('dP')}</th><th>P in<br>${ul('Pg')}</th><th>P out<br>${ul('Pg')}</th></tr></thead><tbody>${
-      rows.map(([n,r])=>`<tr class="${r.msgs.some(m=>m.sev==='e')?'e':r.msgs.length?'w':''}" data-node="${n.id}"><td>${esc(n.name)}</td><td class="l">${esc(TYPES[n.type].label)}</td><td>${fuv('Q',r.Q,2)}</td><td>${r.D?fuv('D',r.D,1):'–'}</td><td>${r.v?fuv('v',r.v,3):'–'}</td><td>${r.Re?fmt(r.Re,0):'–'}</td><td>${r.f?fmt(r.f,4):r.K!=null?fmt(r.K,3):'–'}</td><td>${r.dP!=null?fuv('dP',(r.dPfric||0)+(r.dPfit||0),3):'–'}</td><td>${r.dP!=null?fuv('dP',r.dPstat,2):'–'}</td><td>${r.dP!=null?fuv('dP',(r.dPoth||0)+(r.dPpump||0),2):'–'}</td><td>${r.dP!=null?fuv('dP',r.dP,3):'–'}</td><td>${fuv('Pg',r.Pin??r.P,2)}</td><td>${fuv('Pg',r.Pout??r.P,2)}</td></tr>`).join('')}</tbody></table>`;
+      rows.map(([n,r])=>`<tr class="${r.msgs.some(m=>m.sev==='e')?'e':r.msgs.length?'w':''}" data-node="${n.id}"><td>${esc(n.name)}</td><td class="l">${esc(TYPES[n.type].label)}</td><td>${fuv('Q',r.Q,2)}</td><td>${r.D?fuv('D',r.D,1):'–'}</td><td>${r.shut?'closed':r.v?fuv('v',r.v,3):'–'}</td><td>${r.Re?fmt(r.Re,0):'–'}</td><td>${r.f?fmt(r.f,4):r.K!=null?fmt(r.K,3):'–'}</td><td>${r.dP!=null?fuv('dP',(r.dPfric||0)+(r.dPfit||0),3):'–'}</td><td>${r.dP!=null?fuv('dP',r.dPstat,2):'–'}</td><td>${r.dP!=null?fuv('dP',(r.dPoth||0)+(r.dPpump||0),2):'–'}</td><td>${r.dP!=null?fuv('dP',r.dP,3):'–'}</td><td>${fuv('Pg',r.Pin??r.P,2)}</td><td>${fuv('Pg',r.Pout??r.P,2)}</td></tr>`).join('')}</tbody></table>`;
   } else if(tab==='solved'){
     if(!R.solved.length){ el.innerHTML='<div class="empty">Nothing was solved: every value is fixed. Set a value to Solved or Find, then run.</div>'; return; }
     el.innerHTML=`<table><thead><tr><th>Unit</th><th class="l">Value</th><th>Result</th><th class="l">Unit of measure</th></tr></thead><tbody>${
       R.solved.map((s,i)=>`<tr data-node="${s.id}"><td>${esc(nm(s.id))}</td><td class="l">${esc(s.what)}</td><td>${UQ_OF[s.u]?fuv(UQ_OF[s.u],s.v,3):fmt(s.v,3)}</td><td class="l">${esc(UQ_OF[s.u]?ul(UQ_OF[s.u]):s.u)}</td></tr>`).join('')}</tbody></table>
       <p class="note pad">Values worked out by Run. Click a row to select that unit.</p>`;
   }
-  el.querySelectorAll('[data-node]').forEach(r=>r.addEventListener('click',()=>{ if(!r.dataset.node) return; sel={kind:'node',id:r.dataset.node}; renderPanel(); markSel(); centerOn(r.dataset.node); }));
+  wireFixes(el);
+  el.querySelectorAll('[data-node]').forEach(r=>r.addEventListener('click',()=>{ if(!r.dataset.node||!nodeById(r.dataset.node)) return; sel={kind:'node',id:r.dataset.node}; renderPanel(); markSel(); centerOn(r.dataset.node); }));
 }
 function summarize(r){
   const o={ok:r.ok, status:r.status, nErr:r.checks.filter(c=>c.sev==='e').length, nWarn:r.checks.filter(c=>c.sev==='w').length, v:{}, vmax:0};
   if(!r.ok) return o;
   S.nodes.forEach(n=>{ const x=r.res[n.id]; if(!x) return;
     if(n.type==='source'||n.type==='sink'){ o.v[n.id+'|Q']=x.Q; o.v[n.id+'|P']=x.P; }
-    if(n.type==='pump'){ o.v[n.id+'|H']=x.H; }
+    if(n.type==='pump'){ o.v[n.id+'|H']=x.H; o.v[n.id+'|N']=x.NPSHa; o.v[n.id+'|W']=x.Pshaft; }
     if(n.type==='cv'){ o.v[n.id+'|Cv']=x.Cv; o.v[n.id+'|dP']=x.dPoth; }
     if(n.type==='segment' && x.v>o.vmax) o.vmax=x.v; });
   return o;
@@ -1549,8 +1884,8 @@ function renderCmp(el){
   const rows=[];
   S.nodes.forEach(n=>{
     if(n.type==='source'||n.type==='sink'){ rows.push([`${n.name} flow`,'Q',n.id+'|Q']); rows.push([`${n.name} pressure`,'Pg',n.id+'|P']); }
-    if(n.type==='pump') rows.push([`${n.name} head`,'H',n.id+'|H']);
-    if(n.type==='cv'){ rows.push([`${n.name} Cv`,'US',n.id+'|Cv']); rows.push([`${n.name} ΔP`,'dP',n.id+'|dP']); } });
+    if(n.type==='pump'){ rows.push([`${n.name} head`,'H',n.id+'|H']); rows.push([`${n.name} NPSH available`,'H',n.id+'|N']); if(CMP.some(c=>c.s.ok&&c.s.v[n.id+'|W']!=null)) rows.push([`${n.name} shaft power`,'P',n.id+'|W']); }
+    if(n.type==='cv'){ rows.push([`${n.name} ${ul('Cv')}`,'Cv',n.id+'|Cv']); rows.push([`${n.name} ΔP`,'dP',n.id+'|dP']); } });
   el.innerHTML=`${CMPstale?'<div class="msg w pad">Inputs changed since Run all cases. Run all cases again to update this table.</div>':''}
     <table><thead><tr><th>Value</th><th class="l">Unit</th>${CMP.map(c=>`<th>${esc(c.name)}</th>`).join('')}</tr></thead><tbody>
     <tr><td>Status</td><td class="l"></td>${CMP.map(c=>`<td class="l">${c.s.ok?(c.s.nErr?`${c.s.nErr} error${c.s.nErr>1?'s':''}`:'Solved')+(c.s.nWarn?`, ${c.s.nWarn} warning${c.s.nWarn>1?'s':''}`:''):esc(c.s.status)}</td>`).join('')}</tr>
@@ -1574,6 +1909,7 @@ function setTab(t){ tab=t; $('#drawer').classList.remove('collapsed'); $('#bDraw
 /* ---------- run ---------- */
 function run(){ autoNameReducers(); solveNow(); stale=false; render(); renderDrawer(); renderStatus(); updatePanelResults(); save(); }
 function changed(panelToo, keepPanel){
+  if(!HIST) redoStack.length=0;
   if(CMP) CMPstale=true;
   autoNameReducers();
   if(S.auto) solveNow(); else stale=true;
@@ -1590,7 +1926,7 @@ function buildCaseSel(){ const s=$('#caseSel'); s.innerHTML=S.cases.map((c,i)=>`
 function switchCase(i){ if(i===S.ci) return; syncCase(); S.ci=i; loadCase(S.cases[i].vals); buildCaseSel(); if(S.auto) solveNow(); else stale=true; render(); renderDrawer(); renderStatus(); renderPanel(); save(); }
 function openCases(){
   syncCase();
-  const draw=()=>{ $('#mBody').innerHTML=`<p class="note">Geometry (pipe segments, fittings, reducers, orifices) is shared by every case. Each case keeps its own flows, pressures, Fixed/Solved/Find choices, Splitter shares, pump heads, valve Cv values and fixed ΔPs.</p>
+  const draw=()=>{ $('#mBody').innerHTML=`<p class="note">Geometry (pipe segments, fittings, reducers, orifices) is shared by every case. Each case keeps its own flows, pressures, Fixed/Solved/Find choices, Splitter shares, pump heads and speeds, running or stopped pumps, open or closed segments, valve settings and fixed ΔPs.</p>
       ${S.cases.map((c,i)=>`<div class="caserow"><input type="text" data-cname="${i}" value="${esc(c.name)}" aria-label="Case name"><button class="btn" data-cdup="${i}">Duplicate</button><button class="btn danger" data-cdel="${i}" ${S.cases.length<2?'disabled':''}>Delete</button>${i===S.ci?'<span class="note">active</span>':''}</div>`).join('')}`;
     document.querySelectorAll('[data-cname]').forEach(inp=>inp.addEventListener('input',()=>{ S.cases[+inp.dataset.cname].name=inp.value; buildCaseSel(); save(); }));
     document.querySelectorAll('[data-cdup]').forEach(b=>b.onclick=()=>{ syncCase(); pushUndo(); const c=S.cases[+b.dataset.cdup]; S.cases.splice(+b.dataset.cdup+1,0,{id:uid(), name:c.name+' copy', vals:JSON.parse(JSON.stringify(c.vals))}); if(S.ci>+b.dataset.cdup) S.ci++; buildCaseSel(); draw(); save(); });
@@ -1622,14 +1958,14 @@ function repNum(q,x){ if(x===''||x==null||!isFinite(+x)) return '–'; const v=i
 function repInputs(n){
   const kv=[], P=(a,b)=>kv.push([a,b]);
   (FIELDS[n.type]||[]).forEach(f=>{
-    if(f.show && !f.show(n)) return; const v=n.p[f.key];
+    if((f.show && !f.show(n)) || (f.adv && !hasV(n.p[f.key]))) return; const v=n.p[f.key];
     if(f.kind==='num') P(f.label, repNum(f.unit,v));
     else if(f.kind==='mode'){ if(isSolvedMode(n,f)) P(f.label, f.mkey==='Dmode'?'From pipe':f.mkey==='D2mode'?'From next pipe':'Solved by Run'); else P(f.label, repNum(f.unit,v)+(f.mkey==='Dmode'||f.mkey==='D2mode'?'':' (fixed)')); }
     else if(f.kind==='sn') P(f.label, f.solvedIf(n)?'Found by Run':repNum(f.unit,v));
-    else if(f.kind==='select'){ const o=f.opts.find(x=>x[0]===v); P(f.label, o?o[1]:(v??'–')); }
+    else if(f.kind==='select'){ const o=f.opts.find(x=>x[0]===v); P(f.label, o?o[1]:'–'); }
     else if(f.kind==='check') P(f.label, v===true?'Yes':'No');
     else if(f.kind==='fluid') P('Fluid', (FLUIDS[v]||{}).n||'Custom');
-    else if(f.kind==='curve'){ P('Curve, shutoff head', repNum('H',n.p.H0)); P('Curve, rated point', `${repNum('Q',n.p.Qr)} at ${repNum('H',n.p.Hr)}`); P('Curve, runout point', `${repNum('Q',n.p.Qx)} at ${repNum('H',n.p.Hx)}`); }
+    else if(f.kind==='curve'){ if(n.p.st==='off') return; P('Curve, shutoff head', repNum('H',n.p.H0)); P('Curve, rated point', `${repNum('Q',n.p.Qr)} at ${repNum('H',n.p.Hr)}`); P('Curve, runout point', `${repNum('Q',n.p.Qx)} at ${repNum('H',n.p.Hx)}`); }
   });
   if(n.type==='segment'){ const fl=Object.entries(n.p.fits||{}).filter(([k,c])=>FIT[k]&&+c>0); P('Fittings', fl.length?fl.map(([k,c])=>`${c} × ${FIT[k].grp}, ${FIT[k].name.toLowerCase()}`).join('<br>'):'None'); }
   if(n.type==='splitter' && n.p.bal!=='balanced') S.links.filter(l=>l.from===n.id).forEach(l=>P('Share to '+esc(nm(l.to)), l.split==null||l.split===''?'rest':(n.p.mode==='flow'?repNum('Q',l.split):`${l.split} %`)));
@@ -1642,8 +1978,9 @@ function repDiagram(){
   return `<div class="dwrap"><svg class="rdiag" viewBox="${x0} ${y0} ${x1-x0} ${y1-y0}" preserveAspectRatio="xMidYMid meet" style="max-width:${Math.round(x1-x0)}px" xmlns="http://www.w3.org/2000/svg"><defs><marker id="arrowhead" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z"/></marker></defs><g>${$('#links').innerHTML}${$('#nodes').innerHTML}</g></svg></div>`;
 }
 function repTab(t){ const keep=tab; tab=t; renderDrawer(); const h=$('#dbody').innerHTML; tab=keep; return h; }
+const plural=(n,w)=>`${n} ${w}${n===1?'':'s'}`;
 function repCase(land){
-  let h=`<p class="rstatus">Status: ${esc(R.status)}${R.ok?` · ${R.checks.filter(c=>c.sev==='e').length} errors, ${R.checks.filter(c=>c.sev==='w').length} warnings`:''}</p>`;
+  let h=`<p class="rstatus">Status: ${esc(R.status)}${R.ok?` · ${plural(R.checks.filter(c=>c.sev==='e').length,'error')}, ${plural(R.checks.filter(c=>c.sev==='w').length,'warning')}`:''}</p>`;
   const dg=`<div class="dpage"><h3>Diagram</h3>${repDiagram()}</div>`;
   h+=dg;
   h+=`<h3>Line summary</h3>${repTab('lines')}`;
@@ -1690,6 +2027,9 @@ function buildReportParts(o){
   .rhead{display:grid;grid-template-columns:auto 1fr auto 1fr;gap:1mm 5mm;font-size:9pt;border:1px solid var(--line);border-radius:2mm;padding:3mm 4mm;margin:0 0 6mm}
   .rhead span:nth-child(odd){color:var(--muted)}
   .rstatus{margin:0 0 2mm;color:var(--muted)}
+  .sign{margin:0 0 6mm;width:100%} .paper .sign th,.paper .sign td{border:1px solid var(--line);padding:4px 6px;font-size:8.5pt;font-family:var(--font-body)} .sign td:first-child,.sign th:first-child{width:24mm;color:var(--muted)} .sign th:last-child{width:30mm} .paper .sign tbody tr{height:8.5mm}
+  .asm{white-space:pre-wrap;margin:0 0 5mm}
+  .paper .msg.n{background:#eef1f4;color:#5b6b7a} svg.rdiag .node.shut .nbody{stroke-dasharray:5 4} svg.rdiag .link.off path.vis{stroke-dasharray:3 5}
   .dwrap{border:1px solid var(--line);border-radius:2mm;background:#fff;padding:2mm}
   svg.rdiag{display:block;margin:0 auto;width:100%;height:auto;max-height:${land?120:110}mm}
   svg.rdiag .hit,svg.rdiag .spare,svg.rdiag .nspare{display:none}
@@ -1711,12 +2051,14 @@ function buildReportParts(o){
   @media print{ .paper{width:auto;margin:0;padding:0} }`;
   const html=`<h1>${esc(title)}</h1>
 <div class="rhead"><span>Reference</span><span>${esc(o.ref||'–')}</span><span>Date</span><span>${date}</span>
-<span>Prepared by</span><span>${esc(o.by||'–')}</span><span>Cases</span><span>${o.all?`All (${S.cases.length})`:esc(S.cases[S.ci].name)}</span>
+<span>Revision</span><span>${esc(o.rev||'–')}</span><span>Cases</span><span>${o.all?`All (${S.cases.length})`:esc(S.cases[S.ci].name)}</span>
 <span>Units</span><span style="grid-column:2/5">${esc(units)}</span>
-<span>Tool</span><span style="grid-column:2/5">Line Hydraulics Builder v1.0 · cruzjohann.github.io/engcalc/hydraulics</span></div>
+<span>Tool</span><span style="grid-column:2/5">Line Hydraulics Builder v${APP_VERSION} · cruzjohann.github.io/engcalc/hydraulics</span></div>
+${o.by||o.chk||o.app?`<table class="sign"><thead><tr><th></th><th class="l">Name</th><th class="l">Signature</th><th class="l">Date</th></tr></thead><tbody>${[['Prepared by',o.by],['Checked by',o.chk],['Approved by',o.app]].map(([a,b])=>`<tr><td>${a}</td><td class="l">${esc(b||'')}</td><td class="l"></td><td class="l"></td></tr>`).join('')}</tbody></table>`:''}
+${o.notes?`<section class="case"><h3>Assumptions and notes</h3><p class="asm">${esc(o.notes)}</p></section>`:''}
 ${body}
 <section class="case meth"><h3>Method and limits</h3>
-<p>Friction: Darcy–Weisbach with Colebrook–White from Re 2100 (including the transition zone, conservative); 64/Re below Re 1800; straight ramp between. Fittings: Hooper 2K. Reducers and orifices: Hooper 1988. Control valves: Cv per IEC 60534 with the choked-flow check. Pump: quadratic curve through three points with affinity laws; NPSH available from the total suction pressure and vapour pressure; motor size per API 610 margins. Network: all pressures and flows solved together by Newton–Raphson. Full equations: Technical Reference, cruzjohann.github.io/engcalc/hydraulics/docs.</p>
+<p>Friction: Darcy–Weisbach with Colebrook–White from Re 2100 (including the transition zone, conservative); 64/Re below Re 1800; straight ramp between. Fittings: Hooper 2K. Reducers and orifices: Hooper 1988. Control valves: IEC 60534, held at the choked flow when choked. Pump: H = H₀ − A·Qⁿ through three points with affinity laws; NPSH available from the total suction pressure and vapour pressure; motor size per API 610 margins. Network: all pressures and flows solved together by Newton–Raphson. Full equations: Technical Reference, cruzjohann.github.io/engcalc/hydraulics/docs.</p>
 <p>For steady, single-phase, incompressible liquid flow only. Not for gas, two-phase, slurry or non-Newtonian flow, or for transients such as water hammer. Fitting K values carry an uncertainty of about 10 to 35 %. Provided without warranty: check results independently before using them in design or in issued documents.</p></section>`;
   return {title, pageCss, css, html};
 }
@@ -1744,40 +2086,95 @@ function printReport(o){
 }
 $('#bPrint').onclick=()=>{
   if(!S.nodes.length){ modal('Print report','<p class="note">The diagram is empty. Add units and run first.</p>'); return; }
-  const r=Object.assign({title:'',by:'',ref:'',paper:'a4',orient:'portrait',all:S.cases.length>1}, S.set.rep||{});
+  const r=Object.assign({title:'',by:'',chk:'',app:'',rev:'',notes:'',ref:'',paper:'a4',orient:'portrait',all:S.cases.length>1}, S.set.rep||{});
   modal('Print report',`<p class="note">The report runs every printed case again from the current inputs, in the units you have chosen. In the print window choose <b>Save as PDF</b> to keep a PDF.</p>
     <div class="fld wide"><label for="r-title">Report title</label><input id="r-title" type="text" value="${esc(r.title)}" placeholder="Line hydraulics calculation"></div>
     <div class="fld wide"><label for="r-ref">Reference</label><input id="r-ref" type="text" value="${esc(r.ref)}" placeholder="optional"></div>
+    <div class="fld wide"><label for="r-rev">Revision</label><input id="r-rev" type="text" value="${esc(r.rev)}" placeholder="optional"></div>
     <div class="fld wide"><label for="r-by">Prepared by</label><input id="r-by" type="text" value="${esc(r.by)}" placeholder="optional"></div>
+    <div class="fld wide"><label for="r-chk">Checked by</label><input id="r-chk" type="text" value="${esc(r.chk)}" placeholder="optional"></div>
+    <div class="fld wide"><label for="r-app">Approved by</label><input id="r-app" type="text" value="${esc(r.app)}" placeholder="optional"></div>
+    <div><label for="r-notes" class="note">Assumptions and notes</label><textarea id="r-notes" style="min-height:80px;font-family:var(--font-body)" placeholder="optional: source of data, assumptions, open points">${esc(r.notes)}</textarea></div>
     <div class="fld wide"><label for="r-paper">Paper</label><select id="r-paper"><option value="a4"${r.paper==='a4'?' selected':''}>A4</option><option value="letter"${r.paper==='letter'?' selected':''}>Letter</option></select></div>
     <div class="fld wide"><label for="r-orient">Orientation</label><select id="r-orient"><option value="portrait"${r.orient==='portrait'?' selected':''}>Portrait</option><option value="landscape"${r.orient==='landscape'?' selected':''}>Landscape</option></select></div>
     <div class="fld wide"><label for="r-all">Cases</label><select id="r-all"><option value="0"${!r.all?' selected':''}>Active case only</option><option value="1"${r.all?' selected':''}>All cases, with comparison</option></select></div>
-    <div style="display:flex;gap:6px;align-items:center;margin-top:8px"><button class="btn primary" id="r-go">Print</button></div>`);
-  $('#r-go').onclick=()=>{ const o={title:$('#r-title').value.trim(), ref:$('#r-ref').value.trim(), by:$('#r-by').value.trim(), paper:$('#r-paper').value, orient:$('#r-orient').value, all:$('#r-all').value==='1'};
+    <div style="display:flex;gap:6px;align-items:center;margin-top:8px"><button class="btn primary" id="r-go">Preview report</button></div>`);
+  $('#r-go').onclick=()=>{ const o={title:$('#r-title').value.trim(), ref:$('#r-ref').value.trim(), rev:$('#r-rev').value.trim(), by:$('#r-by').value.trim(), chk:$('#r-chk').value.trim(), app:$('#r-app').value.trim(), notes:$('#r-notes').value.trim(), paper:$('#r-paper').value, orient:$('#r-orient').value, all:$('#r-all').value==='1'};
     S.set.rep=o; save(); closeModal(); printReport(o); };
 };
-$('#bExport').onclick=()=>{ syncCase();
-  modal('Export',`<p class="note">Results are tab-separated: paste them straight into Excel. The diagram text holds every case and can be loaded back with Import.</p>
-    <div style="display:flex;gap:6px;align-items:center"><button class="btn primary" id="cpT">Copy</button><span class="note">Results, active case</span></div><textarea id="tT" readonly>${esc(tsv())}</textarea>
-    <div style="display:flex;gap:6px;align-items:center"><button class="btn primary" id="cpJ">Copy</button><span class="note">Diagram (JSON)</span></div><textarea id="tJ" readonly>${esc(JSON.stringify(S,null,1))}</textarea>`);
-  $('#cpT').onclick=e=>copyFrom('tT',e.target); $('#cpJ').onclick=e=>copyFrom('tJ',e.target); };
-$('#bImport').onclick=()=>{
-  modal('Import diagram',`<p class="note">Choose a .json file saved from this app, or paste diagram text. This replaces the current diagram; Undo brings it back.</p>
-    <input type="file" id="iFile" accept=".json,application/json,text/plain"><textarea id="iTxt" placeholder="Paste diagram JSON here"></textarea>
-    <div style="display:flex;gap:6px;align-items:center"><button class="btn primary" id="iGo">Load diagram</button><span class="note" id="iMsg"></span></div>`);
-  $('#iFile').onchange=e=>{ const f=e.target.files[0]; if(f) f.text().then(t=>$('#iTxt').value=t); };
-  $('#iGo').onclick=()=>{ try{ const o=JSON.parse($('#iTxt').value); let m=o.S||o; if(!Array.isArray(m.nodes)||!Array.isArray(m.links)) throw new Error('missing nodes or links');
-      m=migrate(m); m.nodes.forEach(n=>{ if(!TYPES[n.type]) throw new Error('unknown unit type '+n.type); }); normalize(m);
-      m.set=Object.assign(defaultSettings(),m.set||{}); if(!Array.isArray(m.cases)||!m.cases.length){ m.cases=[{id:uid(),name:'Case 1',vals:null}]; m.ci=0; }
-      pushUndo(); S=m; if(S.cases[S.ci]&&S.cases[S.ci].vals) loadCase(S.cases[S.ci].vals); sel=null; CMP=null; closeModal(); buildCaseSel(); changed(true); fit();
-    }catch(err){ $('#iMsg').textContent='Could not read this text: '+err.message+'.'; } };
-};
+let toastT=null;
+function toast(t){ const el=$('#toast'); el.textContent=t; el.classList.add('on'); clearTimeout(toastT); toastT=setTimeout(()=>el.classList.remove('on'),6500); }
+function download(name,text,type){ const u=URL.createObjectURL(new Blob([text],{type})), a=document.createElement('a'); a.href=u; a.download=name; a.style.display='none'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(u),5000); }
+const slug=t=>String(t||'').normalize('NFKD').replace(/[^\w .()-]+/g,' ').trim().replace(/\s+/g,'-').slice(0,60);
+const defName=()=>S.fname||slug((S.set.rep||{}).title)||'line-hydraulics';
+function saveFile(name){ S.fname=slug(name)||'line-hydraulics'; S.app=APP_VERSION; syncCase(); save(); download(S.fname+'.json', JSON.stringify(S,null,1), 'application/json'); toast(`Downloading ${S.fname}.json. If no file appears, your browser blocks downloads here: use Export results and copy the diagram text.`); }
+function saveAsk(){
+  if(!S.nodes.length){ toast('The diagram is empty. There is nothing to save.'); return; }
+  if(S.fname){ saveFile(S.fname); return; }
+  modal('Save diagram',`<p class="note">Downloads the diagram, with every case, as a .json file. Use Open to load it again on any computer.</p>
+    <div class="fld wide"><label for="svName">File name</label><input id="svName" type="text" value="${esc(defName())}"></div>
+    <div style="display:flex;gap:6px;align-items:center"><button class="btn primary" id="svGo">Save file</button><span class="note">If your browser blocks the download, use Export and copy the diagram text.</span></div>`);
+  const go=()=>{ const v=$('#svName').value; closeModal(); saveFile(v); };
+  $('#svGo').onclick=go; $('#svName').onkeydown=e=>{ if(e.key==='Enter') go(); }; $('#svName').focus(); $('#svName').select(); }
+$('#bSave').onclick=saveAsk;
+// read a diagram from text; returns an error message, or null when it is loaded
+function loadText(t, fname){
+  try{ const o=JSON.parse(t); let m=o&&(o.S||o); if(!m||!Array.isArray(m.nodes)||!Array.isArray(m.links)) throw new Error('it is not a diagram from this app');
+    if(m.nodes.length>2000) throw new Error('it has more than 2,000 units');
+    m=migrate(m); m.nodes.forEach(n=>{ if(!n||!Object.prototype.hasOwnProperty.call(TYPES,n.type)) throw new Error('unknown unit type '+(n&&n.type)); }); normalize(m);
+    if(!Array.isArray(m.cases)||!m.cases.length){ m.cases=[{id:uid(),name:'Case 1',vals:null}]; } if(!(m.ci>=0&&m.ci<m.cases.length)) m.ci=0;
+    pushUndo(); S=m; S.fname = fname ? slug(fname.replace(/\.json$/i,'')) : S.fname; if(S.cases[S.ci].vals) loadCase(S.cases[S.ci].vals); sel=null; CMP=null; closeModal(); buildCaseSel(); changed(true); fit(); showNotice();
+    toast(`${fname||'Diagram'} opened. Undo brings back the previous diagram.`); return null;
+  }catch(err){ return 'Could not open this file: '+err.message+'.'; } }
+function readFile(f){ if(!f) return; f.text().then(t=>{ const e=loadText(t,f.name); if(e){ if($('#iMsg')&&$('#modal').classList.contains('on')) $('#iMsg').textContent=e; else toast(e); } }); }
+function openAsk(){
+  modal('Open diagram',`<p class="note">Choose a .json file saved from this app, or drop it on the drawing. It replaces the current diagram; Undo brings the current one back.</p>
+    <input type="file" id="iFile" accept=".json,application/json,text/plain"><details><summary class="note" style="cursor:pointer">Or paste diagram text</summary><textarea id="iTxt" placeholder="Paste diagram text here"></textarea><button class="btn" id="iGo">Load this text</button></details><span class="note" id="iMsg" role="alert"></span>`);
+  $('#iFile').onchange=e=>readFile(e.target.files[0]);
+  $('#iGo').onclick=()=>{ const e=loadText($('#iTxt').value,''); if(e) $('#iMsg').textContent=e; }; }
+$('#bOpen').onclick=openAsk;
+$('.canvas-wrap').addEventListener('dragover',e=>{ if([...e.dataTransfer.types].includes('Files')) e.preventDefault(); });
+$('.canvas-wrap').addEventListener('drop',e=>{ if(e.dataTransfer.files.length){ e.preventDefault(); readFile(e.dataTransfer.files[0]); } });
+$('#bExport').onclick=()=>{ syncCase(); const t=tsv(), csv='\ufeff'+t.split('\n').map(r=>r.split('\t').map(c=>/[",]/.test(c)?`"${c.replace(/"/g,'""')}"`:c).join(',')).join('\r\n');
+  modal('Export results',`<p class="note">Results of the active case, in the units you have chosen. Copy them straight into Excel, or download a .csv file.</p>
+    <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><button class="btn primary" id="cpT">Copy</button><button class="btn" id="dlT">Download .csv</button></div><textarea id="tT" readonly>${esc(t)}</textarea>
+    <details><summary class="note" style="cursor:pointer">Diagram text (for browsers that block Save)</summary><button class="btn" id="cpJ">Copy</button><textarea id="tJ" readonly>${esc(JSON.stringify(S,null,1))}</textarea></details>`);
+  $('#cpT').onclick=e=>copyFrom('tT',e.target); $('#cpJ').onclick=e=>copyFrom('tJ',e.target); $('#dlT').onclick=()=>{ const f=defName()+'-results.csv'; download(f,csv,'text/csv'); toast(`Downloading ${f}. If no file appears, use Copy.`); }; };
+// ---------- version notes
+const CHANGELOG=[['1.1',APP_DATE,[
+  ['Results that can change',[
+    'Pump curve: the old curve could rise above the shutoff head between your points. The new one always falls from shutoff. Operating points on a curve can move a little, or more if the three points are far from a parabola.',
+    'Choked control valve with a fixed coefficient: flow is now held at the choked limit. Before, it was reported too high. A valve sized under choked conditions now gets a larger coefficient.',
+    'Two Sources with different fluids: the mixing calculation now runs until it settles. Before, it could stop early and report that it did not converge. In a line that runs backwards, the fluid now follows the actual direction of flow.',
+    'NPSH available no longer counts the velocity head twice (corrected on 7 Dec 2026).']],
+  ['New checks',[
+    'Blank, negative or impossible inputs are now reported, with the name of the field.',
+    'Velocity above the API RP 14E erosional velocity.',
+    'Missing entrance or exit loss at a Tank or vessel, with a button that adds it. A Source or Sink can also be a Point in a pipe, where the pressure is a gauge reading.',
+    'Pipe pressure rating, against the operating pressure and the pressure with the line blocked.',
+    'High point in a segment: vacuum and flashing.',
+    'Cavitation in orifice plates.',
+    'A control valve setpoint that cannot be held is named, with what the valve does fully open.']],
+  ['New functions',[
+    'Pumps can be stopped and segments closed, case by case.',
+    'System curve on the pump chart. Efficiency and NPSH required can change with flow.',
+    'Water properties follow the temperature you type, 0 to 100 °C.',
+    'Kv and ML/d as units.',
+    'Save and Open for diagram files, .csv download, Redo, multiple selection, copy and paste, edits to several segments together.',
+    'Report: revision, checked by, approved by, signatures, assumptions.',
+    'Fit shows the whole diagram. Better layout on phones, with pinch zoom.']]]],
+ ['1.0','15 Nov 2026',[['First release',['Diagram builder, network solver, cases, units, printed report.']]]]];
+function openLog(){ modal('What changed', CHANGELOG.map(([v,d,g])=>`<div class="log"><h2>v${v} <small>${d}</small></h2>${g.map(([t,l])=>`<h3>${t}</h3><ul>${l.map(x=>`<li>${x}</li>`).join('')}</ul>`).join('')}</div>`).join('')); }
+// a diagram made with an earlier version: say so once, because some results can differ
+function showNotice(){ const old=S.nodes.length && S.app!==APP_VERSION, el=$('#notice'); el.classList.toggle('on',!!old); if(!old){ S.app=APP_VERSION; return; }
+  $('#noticeT').textContent=`This diagram was made with v${S.app||'1.0'}. Some results can differ in v${APP_VERSION}.`; }
+$('#noticeL').onclick=openLog; $('#noticeX').onclick=()=>{ S.app=APP_VERSION; save(); $('#notice').classList.remove('on'); };
 $('#mClose').onclick=()=>{ closeModal(); };
 $('#modal').addEventListener('click',e=>{ if(e.target.id==='modal') closeModal(); });
 
 /* ---------- toolbar / keys ---------- */
-$('#bUndo').onclick=undo;
-$('#bClear').onclick=()=>{ if(!S.nodes.length) return; pushUndo(); const keepAuto=S.auto; S=blank(); S.auto=keepAuto; sel=null; CMP=null; buildCaseSel(); changed(true); };
+$('#bUndo').onclick=undo; $('#bRedo').onclick=redo; $('#zSel').onclick=()=>setSelMode(!selMode);
+$('#bClear').onclick=()=>{ if(!S.nodes.length) return; pushUndo(); const keepAuto=S.auto; S=blank(); S.auto=keepAuto; sel=null; CMP=null; buildCaseSel(); changed(true); showNotice(); toast('Diagram cleared. Undo brings it back.'); };
 $('#bRun').onclick=run; $('#bRunAll').onclick=runAll; $('#bCases').onclick=openCases;
 $('#caseSel').onchange=e=>switchCase(+e.target.value);
 $('#autoRun').onchange=e=>{ S.auto=e.target.checked; if(S.auto) run(); else save(); };
@@ -1785,23 +2182,34 @@ $('#zIn').onclick=()=>zoomBy(1.2); $('#zOut').onclick=()=>zoomBy(1/1.2); $('#zFi
 document.querySelectorAll('.tab[data-tab]').forEach(b=>b.onclick=()=>setTab(b.dataset.tab));
 $('#bDrawer').onclick=()=>{ const d=$('#drawer'); d.classList.toggle('collapsed'); $('#bDrawer').textContent=d.classList.contains('collapsed')?'Show results':'Hide results'; };
 window.addEventListener('keydown',e=>{
-  if((e.ctrlKey||e.metaKey)&&e.key==='Enter'){ e.preventDefault(); run(); return; }
-  const typing=/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
-  if(e.key==='Escape') closeModal();
-  if(typing) return;
-  if((e.key==='Delete'||e.key==='Backspace')&&sel){ e.preventDefault(); deleteSel(); }
-  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){ e.preventDefault(); undo(); }
-  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='d'){ e.preventDefault(); duplicateSel(); }
+  const c=e.ctrlKey||e.metaKey, k=e.key.toLowerCase(), did=f=>{ e.preventDefault(); f(); };
+  if($('#rep')) return;   // report preview is open
+  if(e.key==='Escape'){ if($('#modal').classList.contains('on')) closeModal(); else if(selMode) setSelMode(false); return; }
+  if($('#modal').classList.contains('on')) return;
+  if(c&&e.key==='Enter') return did(run);
+  if(c&&k==='s') return did(saveAsk);
+  if(c&&k==='o') return did(openAsk);
+  const a=document.activeElement; if(a&&(/TEXTAREA|SELECT/.test(a.tagName)||(a.tagName==='INPUT'&&a.type!=='checkbox'))) return;
+  if((e.key==='Delete'||e.key==='Backspace')&&sel) return did(deleteSel);
+  if(!c) return;
+  if(k==='z') return did(e.shiftKey?redo:undo);
+  if(k==='y') return did(redo);
+  if(k==='a') return did(()=>{ setGroup(S.nodes.map(n=>n.id)); renderPanel(); markSel(); });
+  if(String(getSelection())&&k==='c') return;   // let the browser copy selected text
+  if(k==='c') return did(copySel);
+  if(k==='v') return did(pasteSel);
+  if(k==='d') return did(duplicateSel);
 });
 
 /* ---------- start ---------- */
 buildPalette();
-S = loadLS(); S = S ? normalize(S) : blank();
-S.set=Object.assign(defaultSettings(), S.set||{});
+S = loadLS(); if(S){ try{ S=normalize(S); }catch(e){ S=null; } } S=S||blank();
+if(!Array.isArray(S.cases)||!S.cases.length){ S.cases=[{id:uid(),name:'Case 1',vals:null}]; S.ci=0; }
+$('#ver').textContent='v'+APP_VERSION;
 if(S.cases[S.ci]&&S.cases[S.ci].vals) loadCase(S.cases[S.ci].vals);
 buildCaseSel();
 R=solve(S,S.set); stale=false;
-render(); renderDrawer(); renderStatus(); renderPanel();
+render(); renderDrawer(); renderStatus(); renderPanel(); showNotice();
 requestAnimationFrame(fit);
 // re-measure once the web fonts have loaded, since they draw at a different width from the fallback font
 try{ if(document.fonts && document.fonts.ready) document.fonts.ready.then(()=>render()); }catch(e){}
