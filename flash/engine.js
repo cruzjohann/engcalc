@@ -2,6 +2,42 @@
 // All values inside this module are SI: K, Pa, J/kg, J/kg/K, kg/m3, kg/s, W.
 // Johann Cruz · engcalc
 
+// Change this when a fix can alter results: saved histories from another version are discarded.
+export const ENGINE_VERSION = '2026-12-24';
+
+// Fluids left out of the list. MethylOleate: this CoolProp build never returns from its saturation flash, which freezes the page.
+const EXCLUDED = new Set(['MethylOleate']);
+
+// Load CoolProp and keep a handle on the WebAssembly instance.
+// This build does not unwind its stack when a C++ error reaches JavaScript: each error loses up to about 3 KB of a
+// 64 KB stack, and the engine aborts once it is used up. The handle lets Engine restore the stack after every error.
+// wasmBytes is only needed outside a browser (tests).
+export async function loadCoolProp(Module, wasmBytes = null) {
+  let exports = null;
+  const cp = await new Promise((resolve, reject) => {
+    const instantiateWasm = (imports, done) => {
+      (async () => {
+        const url = new URL('./coolprop.wasm', import.meta.url);
+        let r;
+        if (wasmBytes) r = await WebAssembly.instantiate(wasmBytes, imports);
+        else {
+          try { r = await WebAssembly.instantiateStreaming(fetch(url), imports); }
+          catch (e) {
+            const resp = await fetch(url);
+            if (!resp.ok) throw new Error(`coolprop.wasm could not be downloaded (HTTP ${resp.status}).`);
+            r = await WebAssembly.instantiate(await resp.arrayBuffer(), imports);
+          }
+        }
+        exports = r.instance.exports;
+        done(r.instance, r.module);
+      })().catch(reject);
+      return {};
+    };
+    Module({ instantiateWasm }).then(resolve, reject);
+  });
+  return { cp, exports };
+}
+
 export const FLASH_PAIRS = {
   TP:  { label: 'T – P',            q: ['T', 'P'] },
   PH:  { label: 'P – H',            q: ['P', 'H'] },
@@ -39,26 +75,41 @@ export const PHASE_CLASS = {
 };
 
 export class Engine {
-  constructor(cp) {
+  constructor({ cp, exports }) {
     this.cp = cp;
+    this.x = exports;
     this.ip = cp.input_pairs;
     this.par = cp.parameters;
     this.cache = {};
   }
 
+  // Every call into CoolProp goes through here, so an error never leaves the WebAssembly stack shortened.
+  _n(fn) {
+    const sp = this.x.emscripten_stack_get_current();
+    try { return fn(); }
+    catch (e) { this.x._emscripten_stack_restore(sp); throw e; }
+  }
+
+  version() { return this._n(() => this.cp.get_global_param_string('version')); }
+
   fluids() {
-    return this.cp.get_global_param_string('FluidsList').split(',').sort((a, b) => a.localeCompare(b));
+    return this._n(() => this.cp.get_global_param_string('FluidsList')).split(',').filter(f => !EXCLUDED.has(f)).sort((a, b) => a.localeCompare(b));
+  }
+
+  aliases(fluid) {
+    try { return this._n(() => this.cp.get_fluid_param_string(fluid, 'aliases')).split(',').map(x => x.trim()).filter(Boolean); }
+    catch (e) { return []; }
   }
 
   // One AbstractState for flashes and one for side calculations (saturation), per fluid.
   _states(fluid) {
     let c = this.cache[fluid];
     if (!c) {
-      const main = this.cp.factory('HEOS', fluid);
-      const side = this.cp.factory('HEOS', fluid);
-      const k = (key) => { try { return main.keyed_output(this.par[key]); } catch (e) { return NaN; } };
+      const main = this._n(() => this.cp.factory('HEOS', fluid));
+      const side = this._n(() => this.cp.factory('HEOS', fluid));
+      const k = (key) => { try { return this._n(() => main.keyed_output(this.par[key])); } catch (e) { return NaN; } };
       let pure = true;
-      try { pure = this.cp.get_fluid_param_string(fluid, 'pure') === 'true'; } catch (e) {}
+      try { pure = this._n(() => this.cp.get_fluid_param_string(fluid, 'pure')) === 'true'; } catch (e) {}
       c = {
         main, side, pure,
         Tc: k('iT_critical'), Pc: k('iP_critical'), Dc: k('irhomass_critical'),
@@ -78,17 +129,16 @@ export class Engine {
 
   _resetMain(fluid) {
     const c = this.cache[fluid];
-    try { c.main.delete(); } catch (e) {}
-    c.main = this.cp.factory('HEOS', fluid);
+    try { this._n(() => c.main.delete()); } catch (e) {}
+    c.main = this._n(() => this.cp.factory('HEOS', fluid));
   }
 
-  // Saturation temperature at pressure P (NaN if not below the critical pressure)
   // Saturation temperature at pressure P: Q = 0 bubble point, Q = 1 dew point.
   // The two differ for blends with temperature glide (R407C, R404A, Air, ...); for pure fluids they are equal.
   Tsat(fluid, P, Q = 0) {
     const c = this._states(fluid);
-    if (!(P > 0) || !(P < c.Pc)) return NaN;
-    try { c.side.update(this.ip.PQ_INPUTS, P, Q); return c.side.T(); }
+    if (!(P > 0) || !(P < c.Pc) || P < c.Pt * 0.999) return NaN;
+    try { return this._n(() => { c.side.update(this.ip.PQ_INPUTS, P, Q); return c.side.T(); }); }
     catch (e) { this._resetSide(fluid); return NaN; }
   }
   Tbubble(fluid, P) { return this.Tsat(fluid, P, 0); }
@@ -97,8 +147,8 @@ export class Engine {
   Psat(fluid, T) {
     const c = this._states(fluid);
     if (!(T < c.Tc) || T < c.Tmin) return NaN;
-    try { c.side.update(this.ip.QT_INPUTS, 0, T); return c.side.p(); }
-    catch (e) { return NaN; }
+    try { return this._n(() => { c.side.update(this.ip.QT_INPUTS, 0, T); return c.side.p(); }); }
+    catch (e) { this._resetSide(fluid); return NaN; }
   }
 
   // Throws a FlashError with a plain-language message.
@@ -133,10 +183,13 @@ export class Engine {
         if (Number.isFinite(Ts) && Math.abs(a - Ts) < Math.max(1e-6 * Ts, 1e-4)) {
           throw new FlashError(`T and P are on the saturation line (Tsat at this pressure is ${fmt('T', Ts)}). T and P alone do not fix a two-phase state. Use P – Q or T – Q, or move T slightly off saturation.`);
         }
-        call = [ip.PT_INPUTS, b, a]; break;
+        if (Td - Tb > 0.01 && a > Tb && a < Td) {
+          throw new FlashError(`${fmt('T', a)} is between the bubble point (${fmt('T', Tb)}) and the dew point (${fmt('T', Td)}) of ${fluid} at this pressure, so the state is two-phase. CoolProp cannot solve T – P there for a blend. Use P – Q.`);
+        }
+        return this._flashTP(fluid, a, b, fmt);
       }
-      case 'PH': call = [ip.HmassP_INPUTS, b, a]; break;
-      case 'PS': call = [ip.PSmass_INPUTS, a, b]; break;
+      case 'PH': return this.flashPH(fluid, a, b, fmt);
+      case 'PS': return this.flashPS(fluid, a, b, fmt);
       case 'HS': call = [ip.HmassSmass_INPUTS, a, b]; break;
       case 'TS': call = [ip.SmassT_INPUTS, b, a]; break;
       case 'PQ':
@@ -154,7 +207,7 @@ export class Engine {
         const Ts = b > 0 ? this.Tdew(fluid, a) : this.Tbubble(fluid, a);
         if (!Number.isFinite(Ts)) throw new FlashError('Could not find the saturation temperature at this pressure.');
         this._check(fluid, 'T', Ts + b, fmt);
-        call = [ip.PT_INPUTS, a, Ts + b]; break;
+        return this._flashTP(fluid, Ts + b, a, fmt);
       }
       case 'DT': call = [ip.DmassT_INPUTS, a, b]; break;
       case 'DP': call = [ip.DmassP_INPUTS, a, b]; break;
@@ -163,34 +216,79 @@ export class Engine {
     return this._update(fluid, call, fmt);
   }
 
-  _update(fluid, call, fmt) {
+  _update(fluid, call, fmt, imposed = null) {
     const c = this._states(fluid);
     try {
-      c.main.update(call[0], call[1], call[2]);
+      this._n(() => {
+        if (imposed) c.main.specify_phase(imposed);
+        c.main.update(call[0], call[1], call[2]);
+      });
     } catch (e) {
       this._resetMain(fluid);
       throw new FlashError(translateError(e, fmt));
     }
-    return this._read(fluid);
+    const p = this._read(fluid);
+    if (imposed) this._n(() => c.main.unspecify_phase());
+    return p;
+  }
+
+  // Below the triple-point pressure and above the triple-point temperature only vapour exists. This CoolProp build
+  // looks up the melting line there and fails (CO2 below 518 kPa(a), methane below 11.7 kPa(a)), so the phase is set for it.
+  _flashTP(fluid, T, P, fmt) {
+    const c = this._states(fluid);
+    const call = [this.ip.PT_INPUTS, P, T], ph = this.cp.phases;
+    if (P < c.Pt && T >= c.Tt) return this._update(fluid, call, fmt, ph.iphase_gas);
+    try { return this._update(fluid, call, fmt); }
+    catch (e) {
+      // neon: the melting line data start above the triple-point pressure, so use the saturation temperature to pick the phase
+      const Ts = this.Tdew(fluid, P);
+      if (!/melting line/i.test(e.message) || !(T >= c.Tt) || !Number.isFinite(Ts)) throw e;
+      return this._update(fluid, call, fmt, T > Ts ? ph.iphase_gas : ph.iphase_liquid);
+    }
   }
 
   flashPH(fluid, P, H, fmt = defaultFmt) {
     this._check(fluid, 'P', P, fmt);
-    return this._update(fluid, [this.ip.HmassP_INPUTS, H, P], fmt);
+    this._check(fluid, 'H', H, fmt);
+    try { return this._update(fluid, [this.ip.HmassP_INPUTS, H, P], fmt); }
+    catch (e) { throw this._explain(fluid, P, 'H', H, fmt) || e; }
   }
 
   flashPS(fluid, P, S, fmt = defaultFmt) {
     this._check(fluid, 'P', P, fmt);
-    return this._update(fluid, [this.ip.PSmass_INPUTS, P, S], fmt);
+    this._check(fluid, 'S', S, fmt);
+    try { return this._update(fluid, [this.ip.PSmass_INPUTS, P, S], fmt); }
+    catch (e) { throw this._explain(fluid, P, 'S', S, fmt) || e; }
+  }
+
+  // When a P – H or P – S flash fails, find out whether the state is colder or hotter than the equation of state covers.
+  _explain(fluid, P, q, v, fmt) {
+    const c = this._states(fluid);
+    const at = (T) => { try { return this._flashTP(fluid, T, P, fmt)[q]; } catch (e) { return NaN; } };
+    const T0 = Math.max(c.Tt || 0, c.Tmin || 0);
+    if (v < at(T0 * (1 + 1e-6))) {
+      const solid = P < c.Pt ? ` At ${fmt('P', P)}, below the triple-point pressure, solid forms${fluid === 'CarbonDioxide' ? ' (dry ice)' : ''}.` : '';
+      return new FlashError(`This state is colder than ${fmt('T', T0)}, the lowest temperature the ${fluid} equation of state covers.${solid}`);
+    }
+    if (v > at(c.Tmax)) return new FlashError(`This state is hotter than ${fmt('T', c.Tmax)}, the upper limit of the ${fluid} equation of state.`);
+    return null;
   }
 
   _read(fluid) {
     const c = this._states(fluid);
     const s = c.main;
-    const g = (f) => { try { const v = f(); return Number.isFinite(v) ? v : NaN; } catch (e) { return NaN; } };
+    const g = (f) => { try { const v = this._n(f); return Number.isFinite(v) ? v : NaN; } catch (e) { return NaN; } };
+    // transport properties: keep the reason when there is no value
+    const why = {};
+    const tr = (key, f) => {
+      try { const v = this._n(f); if (Number.isFinite(v)) return v; why[key] = 'no value here'; }
+      catch (e) { why[key] = /not available/i.test(String(e && e.message)) ? 'no model for this fluid' : 'outside the model range'; }
+      return NaN;
+    };
     let ph = 7;
-    try { ph = s.phase().value; } catch (e) {}
-    const T = s.T(), P = s.p();
+    try { ph = this._n(() => s.phase().value); } catch (e) {}
+    const T = this._n(() => s.T()), P = this._n(() => s.p());
+    if (ph === 5 && T > c.Tc) ph = 2;
     const two = ph === 6;
     const p = {
       T, P,
@@ -203,12 +301,17 @@ export class Engine {
       Cp: two ? NaN : g(() => s.cpmass()),
       Cv: two ? NaN : g(() => s.cvmass()),
       Z: g(() => s.compressibility_factor()),
-      mu: two ? NaN : g(() => s.viscosity()),
-      k: two ? NaN : g(() => s.conductivity()),
+      mu: two ? NaN : tr('mu', () => s.viscosity()),
+      k: two ? NaN : tr('k', () => s.conductivity()),
       a: two ? NaN : g(() => s.speed_sound()),
       sigma: two ? g(() => s.surface_tension()) : NaN,
     };
+    p.why = why;
     p.gamma = p.Cp / p.Cv;
+    // outside the published range of the equation of state: the result is an extrapolation
+    p.overT = T > c.Tmax * (1 + 1e-9) ? c.Tmax : null;
+    p.overP = P > c.Pmax * (1 + 1e-9) ? c.Pmax : null;
+    p.noTsat = P >= c.Pc ? 'above critical pressure' : P < c.Pt * 0.999 ? 'below triple-point pressure' : '';
     p.Tbub = this.Tbubble(fluid, P);
     p.Tdew = this.Tdew(fluid, P);
     p.glide = p.Tdew - p.Tbub;
@@ -280,8 +383,7 @@ export class Engine {
       if (i === n) { pts.push({ T: b.T, P: b.P, H: b.H, S: b.S }); continue; }
       try {
         const c = this._states(fluid);
-        c.side.update(this.ip.HmassP_INPUTS, H, P);
-        pts.push({ T: c.side.T(), P, H, S: c.side.smass() });
+        this._n(() => { c.side.update(this.ip.HmassP_INPUTS, H, P); pts.push({ T: c.side.T(), P, H, S: c.side.smass() }); });
       } catch (e) {
         this._resetSide(fluid);
       }
@@ -291,8 +393,8 @@ export class Engine {
 
   _resetSide(fluid) {
     const c = this.cache[fluid];
-    try { c.side.delete(); } catch (e) {}
-    c.side = this.cp.factory('HEOS', fluid);
+    try { this._n(() => c.side.delete()); } catch (e) {}
+    c.side = this._n(() => this.cp.factory('HEOS', fluid));
   }
 
   // Saturation dome: liquid and vapour lines from the triple point (or Tmin) to near the critical point.
@@ -307,15 +409,13 @@ export class Engine {
       const T = Tc - (Tc - T0) * Math.pow(1 - x, 2.2) - (i === n ? (Tc - T0) * 2e-5 : 0);
       for (const [Q, arr] of [[0, liq], [1, vap]]) {
         try {
-          c.side.update(this.ip.QT_INPUTS, Q, T);
-          arr.push({ T, P: c.side.p(), H: c.side.hmass(), S: c.side.smass() });
+          this._n(() => { c.side.update(this.ip.QT_INPUTS, Q, T); arr.push({ T, P: c.side.p(), H: c.side.hmass(), S: c.side.smass() }); });
         } catch (e) { this._resetSide(fluid); }
       }
     }
     let crit = null;
     try {
-      c.side.update(this.ip.DmassT_INPUTS, c.Dc, c.Tc);
-      crit = { T: c.Tc, P: c.side.p(), H: c.side.hmass(), S: c.side.smass() };
+      crit = this._n(() => { c.side.update(this.ip.DmassT_INPUTS, c.Dc, c.Tc); return { T: c.Tc, P: c.side.p(), H: c.side.hmass(), S: c.side.smass() }; });
     } catch (e) { this._resetSide(fluid); }
     return { liq, vap, crit };
   }
@@ -339,6 +439,9 @@ export function translateError(e, fmt) {
     return 'T and P are on the saturation line. T and P alone do not fix a two-phase state. Use P – Q or T – Q.';
   }
   if (/below Tmelt/i.test(m)) return 'Temperature is below the melting line at this pressure (solid region). CoolProp covers liquid, vapour and supercritical states only.';
+  if (/bad_alloc|Memory Error|argument not found/i.test(m)) {
+    return 'This CoolProp build cannot solve this pair of inputs for this fluid. Try another flash type, such as T – P.';
+  }
   if (/HSU_P_flash|PHSU_D_flash|solver|did not converge|not able to|failed|Brent|Secant/i.test(m)) {
     return `CoolProp could not converge on this state. The inputs may be outside the fluid's valid range, or very close to the critical point. Detail: ${m}`;
   }

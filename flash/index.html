@@ -41,6 +41,12 @@
   .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
   .btn.primary:hover{filter:brightness(1.08);color:#fff}
   .btn.big{width:100%;padding:.7rem;font-size:1rem}
+  input[type=search]{width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:8px;color:var(--text);padding:.45rem .75rem;font-size:.9rem;outline:none;font-family:inherit;margin-top:.45rem}
+  .chips{display:flex;flex-wrap:wrap;gap:.35rem;margin-top:.45rem}
+  .chips:empty{display:none}
+  .chips button{background:var(--accent-soft);border:1px solid var(--accent);border-radius:999px;color:var(--accent);padding:.28rem .7rem;font-size:.82rem;cursor:pointer;font-family:inherit}
+  .chips .none{font-size:.8rem;color:var(--muted)}
+  .flag{color:var(--warn);font-weight:700;margin-left:.25rem;cursor:help}
   .btn.x{padding:.15rem .45rem;color:var(--muted);font-size:.8rem}
   .btn.x:hover{color:var(--unsafe);border-color:var(--unsafe)}
   .link{background:none;border:none;color:var(--accent);font-size:.8rem;cursor:pointer;padding:0;font-family:inherit}
@@ -145,7 +151,7 @@
   <header>
     <h1>Fluid Property Flash Calculator</h1>
     <p>Two inputs in, every property out · then step to the next state: same S, same H, same P or same T</p>
-    <p>CoolProp equations of state · 120+ fluids · Johann Cruz · Senior Process Engineer · November 2026</p>
+    <p>CoolProp equations of state · 120+ fluids · Johann Cruz · Senior Process Engineer · Updated December 2026</p>
   </header>
 
   <div class="main mb">
@@ -155,17 +161,19 @@
       <div class="field">
         <label class="lab" for="fluid">Fluid</label>
         <select id="fluid"></select>
+        <input type="search" id="fluidSearch" placeholder="Search: CO2, H2S, R290, propane…" aria-label="Search for a fluid" autocomplete="off">
+        <div class="chips" id="fluidHits"></div>
         <div class="fluid-info" id="fluidInfo"></div>
         <div class="fluid-note" id="fluidNote"></div>
       </div>
       <div class="field">
         <label class="lab" for="unitPreset">Units <button class="link" id="customToggle" style="float:right">Custom units</button></label>
         <select id="unitPreset">
-          <option value="eng">°C · kPa · kJ/kg</option>
+          <option value="eng">°C · kPa(a) · kJ/kg</option>
           <option value="kpag">°C · kPa(g) · kJ/kg</option>
           <option value="barg">°C · bar(g) · kJ/kg</option>
-          <option value="bar">°C · bar · kJ/kg</option>
-          <option value="si">K · Pa · J/kg (SI base)</option>
+          <option value="bar">°C · bar(a) · kJ/kg</option>
+          <option value="si">K · Pa(a) · J/kg (SI base)</option>
           <option value="us">°F · psia · Btu/lb</option>
           <option value="custom" disabled>Custom</option>
         </select>
@@ -234,7 +242,11 @@ Subcooling:                           ΔTsat = T − Tbubble(P)  (bubble point)<
         <ul>
           <li>Phase comes from CoolProp's phase result for every flash type. Below the critical pressure the tool also gives Tsat and the superheat (+) or subcooling (−).</li>
           <li>Cp, Cv, γ, Z, viscosity, conductivity and speed of sound are not defined inside the two-phase region and are shown as “—”. Surface tension is defined only in the two-phase region.</li>
-          <li>Water boils at 99.974 °C at 101.325 kPa on the current temperature scale (ITS-90, IAPWS-95), not exactly 100 °C.</li>
+          <li>Each equation of state has an upper temperature and pressure limit. Results beyond it are extrapolated and marked ⚠. Temperatures more than 1.5 times the limit (in kelvin) are rejected.</li>
+          <li>Below the triple-point pressure only vapour is calculated (CO₂ below 518 kPa(a), for example). States cold enough to form solid are rejected.</li>
+          <li>Implied isentropic efficiency applies only when the two states are the inlet and outlet of one adiabatic compressor, pump, turbine or expander.</li>
+          <li>The history is saved in this browser only. “Clear” deletes it.</li>
+          <li>Water boils at 99.974 °C at 101.325 kPa(a) on the current temperature scale (ITS-90, IAPWS-95), not exactly 100 °C.</li>
           <li>Pure and pseudo-pure fluids only. Natural gas is represented by pure methane; real gas compositions shift the phase envelope.</li>
           <li>Air and refrigerant blends (R404A, R407C, R410A, R507A) are pseudo-pure in CoolProp, with separate bubble and dew lines. Their temperature glide is shown; superheat is measured from the dew point and subcooling from the bubble point. Composition shifts during phase change are not modelled.</li>
           <li>No hydrate, wax or solid checks. Temperatures below the melting line are rejected.</li>
@@ -248,30 +260,30 @@ Subcooling:                           ΔTsat = T − Tbubble(P)  (bubble point)<
   <footer>
     Properties: CoolProp <span id="cpVer"></span> (HEOS backend), run in the browser as WebAssembly. Bell, I.H., Wronski, J., Quoilin, S., Lemort, V. (2014), <i>Ind. Eng. Chem. Res.</i> 53(6), 2498–2508. CoolProp is released under the MIT licence.<br>
     Screening and study tool only. Results are not a substitute for a validated process simulator or for checks by a qualified engineer.<br>
-    <a href="../">← engcalc home</a>
+    More tools: <a href="../">Pipeline purging assessment</a> · <a href="../hydraulics/">Line Hydraulics Builder</a>
   </footer>
 </div>
 
 <script type="module">
 import Module from './coolprop.js';
-import { Engine, FLASH_PAIRS, FlashError } from './engine.js';
+import { Engine, FLASH_PAIRS, FlashError, loadCoolProp, ENGINE_VERSION } from './engine.js?v=20261224';
 
 /* ───────── units ───────── */
 const ATM = 101325;
 const UNITS = {
   T:  { 'K': [1, 0], '°C': [1, -273.15], '°F': [1.8, -459.67] },
-  P:  { 'Pa': [1, 0], 'kPa': [1e-3, 0], 'kPa(g)': [1e-3, -ATM * 1e-3], 'bar': [1e-5, 0], 'bar(g)': [1e-5, -ATM * 1e-5], 'MPa': [1e-6, 0], 'psia': [1 / 6894.757, 0], 'psig': [1 / 6894.757, -ATM / 6894.757] },
+  P:  { 'Pa(a)': [1, 0], 'kPa(a)': [1e-3, 0], 'kPa(g)': [1e-3, -ATM * 1e-3], 'bar(a)': [1e-5, 0], 'bar(g)': [1e-5, -ATM * 1e-5], 'MPa(a)': [1e-6, 0], 'psia': [1 / 6894.757, 0], 'psig': [1 / 6894.757, -ATM / 6894.757] },
   H:  { 'J/kg': [1, 0], 'kJ/kg': [1e-3, 0], 'Btu/lb': [1 / 2326, 0] },
   S:  { 'J/kg·K': [1, 0], 'kJ/kg·K': [1e-3, 0], 'Btu/lb·°F': [1 / 4186.8, 0] },
   D:  { 'kg/m³': [1, 0], 'lb/ft³': [1 / 16.01846, 0] },
   mu: { 'cP': [1e3, 0], 'Pa·s': [1, 0], 'µPa·s': [1e6, 0] },
 };
 const PRESETS = {
-  eng:  { T: '°C', P: 'kPa', H: 'kJ/kg', S: 'kJ/kg·K', D: 'kg/m³', mu: 'cP' },
+  eng:  { T: '°C', P: 'kPa(a)', H: 'kJ/kg', S: 'kJ/kg·K', D: 'kg/m³', mu: 'cP' },
   kpag: { T: '°C', P: 'kPa(g)', H: 'kJ/kg', S: 'kJ/kg·K', D: 'kg/m³', mu: 'cP' },
   barg: { T: '°C', P: 'bar(g)', H: 'kJ/kg', S: 'kJ/kg·K', D: 'kg/m³', mu: 'cP' },
-  bar:  { T: '°C', P: 'bar', H: 'kJ/kg', S: 'kJ/kg·K', D: 'kg/m³', mu: 'cP' },
-  si:   { T: 'K', P: 'Pa', H: 'J/kg', S: 'J/kg·K', D: 'kg/m³', mu: 'Pa·s' },
+  bar:  { T: '°C', P: 'bar(a)', H: 'kJ/kg', S: 'kJ/kg·K', D: 'kg/m³', mu: 'cP' },
+  si:   { T: 'K', P: 'Pa(a)', H: 'J/kg', S: 'J/kg·K', D: 'kg/m³', mu: 'Pa·s' },
   us:   { T: '°F', P: 'psia', H: 'Btu/lb', S: 'Btu/lb·°F', D: 'lb/ft³', mu: 'cP' },
 };
 let units = { ...PRESETS.eng }, preset = 'eng';
@@ -299,7 +311,7 @@ function fromDisp(q, d) {
 }
 // differences: no offsets
 function dDisp(q, v) { if (q === 'T') return toDisp('dT', v); if (q === 'P') return v * UNITS.P[units.P][0]; return toDisp(q, v); }
-function dUnit(q) { if (q === 'T') return unitLabel('dT'); if (q === 'P') return units.P.replace('(g)', '').replace('psig', 'psi').replace('psia', 'psi'); return unitLabel(q); }
+function dUnit(q) { if (q === 'T') return unitLabel('dT'); if (q === 'P') return units.P.replace(/\([ag]\)/, '').replace('psig', 'psi').replace('psia', 'psi'); return unitLabel(q); }
 const clean = (v, ref) => Math.abs(v) <= Math.abs(ref) * 1e-9 ? 0 : v;
 function fmtNum(v, sig = 5) {
   if (!Number.isFinite(v)) return '—';
@@ -319,7 +331,8 @@ const sym = (q) => q === 'dT' ? 'ΔT' : q;
 /* ───────── state ───────── */
 let engine, fluid = 'Water', pair = 'TP';
 let vals = [298.15, ATM], srcs = ['', ''];
-const hist = [];               // {n, fluid, how, kind, props, from, dh}
+let typed = [false, false];    // values typed since the last calculation: a change of flash type keeps them
+const hist = [];               // {n, fluid, kind, desc, props, from, same, warn}
 let cur = null, seq = 0, step = null;
 let cmpSel = [], cmpFlow = { v: 1, u: 'kg/s' };
 const FLOWU = { 'kg/s': 1, 'kg/h': 1 / 3600, 't/h': 1 / 3.6, 'lb/h': 0.45359237 / 3600 };
@@ -330,11 +343,34 @@ const $ = (id) => document.getElementById(id);
 function toast(m) { const t = $('toast'); t.textContent = m; t.style.display = 'block'; clearTimeout(toast._t); toast._t = setTimeout(() => t.style.display = 'none', 2400); }
 const getE = (n) => hist.find(x => x.n === n);
 const propFor = (q, p) => q === 'dT' ? p.margin : p[q];
+const pairLab = (k) => FLASH_PAIRS[k].label.split(' (')[0].replace('P – superheat / subcool ΔT', 'P – ΔTsat');
+
+/* How a state was made, and its warnings, are stored as data and written out here, so they follow the unit setting. */
+function howText(e) {
+  const d = e.desc, from = `from #${e.from}`;
+  if (d.k === 'flash') { const [q1, q2] = FLASH_PAIRS[d.pair].q; return `${pairLab(d.pair)} flash: ${sym(q1)} = ${withU(q1, d.a)}, ${sym(q2)} = ${withU(q2, d.b)}`; }
+  if (d.k === 'S') return `${d.up ? 'Compressor / pump' : 'Turbine / expander'} ${from}: P = ${withU('P', d.P2)}, ηs = ${d.eta}` + (d.eta < 1 ? ` (isentropic outlet T2s = ${withU('T', d.T2s)})` : ' (ideal)');
+  if (d.k === 'H') return d.up ? `Constant-enthalpy state ${from}: P = ${withU('P', d.P2)} (pressure rise, so not a valve)` : `Valve / choke ${from}: P = ${withU('P', d.P2)} (same H)`;
+  if (d.k === 'PT') return `Heater / cooler ${from}: T = ${withU('T', d.T2)} at the same P`;
+  if (d.k === 'PQ') return `Heater / cooler ${from}: Q = ${d.Q2} at the same P`;
+  if (d.k === 'T') return `Isothermal ${from}: P = ${withU('P', d.P2)} at the same T`;
+  return '';
+}
+function warnTexts(e) {
+  const p = e.props, w = [];
+  if (Number.isFinite(p.overT)) w.push(`Outside the valid range: the ${e.fluid} equation of state is valid up to ${withU('T', p.overT)}. This result is extrapolated.`);
+  if (Number.isFinite(p.overP)) w.push(`Outside the valid range: the ${e.fluid} equation of state is valid up to ${withU('P', p.overP)}. This result is extrapolated.`);
+  for (const x of e.warn || []) {
+    if (x.k === 'wetIn') w.push(`The inlet is two-phase (Q = ${fmtNum(x.Q, 3)}). A compressor needs dry gas and a pump needs liquid, so check the inlet state.`);
+    if (x.k === 'wetOut') w.push(e.fluid === 'Water' ? `Exhaust quality is ${fmtNum(x.Q, 3)}. Steam turbines are usually kept above about 0.88 to limit blade erosion.` : `Liquid forms in the expander: outlet quality is ${fmtNum(x.Q, 3)}.`);
+  }
+  return w;
+}
 
 /* ───────── left panel ───────── */
 function renderPairSeg() {
   const other = Object.keys(FLASH_PAIRS).filter(k => !MAIN_PAIRS.includes(k));
-  const lab = (k) => FLASH_PAIRS[k].label.split(' (')[0].replace('P – superheat / subcool ΔT', 'P – ΔTsat');
+  const lab = pairLab;
   $('pairSeg').innerHTML = MAIN_PAIRS.map(k => `<button data-pair="${k}" class="${k === pair ? 'active' : ''}">${lab(k)}</button>`).join('') +
     `<select id="pairOther" class="${other.includes(pair) ? 'active' : ''}"><option value="">More…</option>${other.map(k => `<option value="${k}"${k === pair ? ' selected' : ''}>${lab(k)}</option>`).join('')}</select>`;
 }
@@ -355,25 +391,35 @@ function setPair(k) {
   pair = k;
   const newQ = FLASH_PAIRS[pair].q;
   const c = cur !== null ? getE(cur) : null;
-  const nv = [], ns = [];
+  const nv = [], ns = [], nt = [];
   newQ.forEach((q, i) => {
     const j = oldQ.indexOf(q);
+    if (j >= 0 && typed[j] && Number.isFinite(vals[j])) { nv[i] = vals[j]; ns[i] = ''; nt[i] = true; return; }
+    nt[i] = false;
     if (c && c.fluid === fluid) { const v = propFor(q, c.props); if (Number.isFinite(v)) { nv[i] = v; ns[i] = `from #${c.n}`; return; } }
     if (j >= 0 && Number.isFinite(vals[j])) { nv[i] = vals[j]; ns[i] = ''; return; }
     nv[i] = DEF[q] ?? NaN; ns[i] = '';
   });
+  typed = nt;
   vals = nv; srcs = ns;
-  renderPairSeg(); renderInputs(); hideErr();
+  renderPairSeg(); renderInputs(); hideErr(); save();
+}
+// Enthalpy and entropy have a different zero for each fluid, so those inputs are emptied when the fluid changes.
+function setFluid(f) {
+  if (f === fluid) return;
+  fluid = f; srcs = ['', ''];
+  FLASH_PAIRS[pair].q.forEach((q, i) => { if (q === 'H' || q === 'S') { vals[i] = NaN; typed[i] = false; } });
+  hideErr();
 }
 function showErr(m) { const e = $('err'); e.textContent = m; e.style.display = 'block'; }
 function hideErr() { $('err').style.display = 'none'; }
 
 /* ───────── states ───────── */
 function addState(e) {
-  e.n = ++seq; e.time = new Date();
+  e.n = ++seq;
   const prev = cur !== null ? getE(cur) : null;
   if (prev && prev.fluid === e.fluid && sameState(prev.props, e.props)) e.same = prev.n;
-  hist.push(e); cur = e.n; step = null;
+  hist.push(e); cur = e.n; step = null; typed = [false, false];
   renderAll();
 }
 function sameState(a, b) {
@@ -384,8 +430,7 @@ function calculate() {
   hideErr();
   try {
     const props = engine.flash(fluid, pair, vals[0], vals[1], fmtMsg);
-    const [q1, q2] = FLASH_PAIRS[pair].q;
-    addState({ fluid, kind: 'Flash', props, how: `${FLASH_PAIRS[pair].label.split(' (')[0].replace('P – superheat / subcool ΔT', 'P – ΔTsat')} flash: ${sym(q1)} = ${withU(q1, vals[0])}, ${sym(q2)} = ${withU(q2, vals[1])}` });
+    addState({ fluid, kind: 'Flash', props, desc: { k: 'flash', pair, a: vals[0], b: vals[1] } });
   } catch (e) {
     showErr(e instanceof FlashError ? e.message : 'Calculation failed: ' + (e && e.message ? e.message : e));
   }
@@ -398,7 +443,8 @@ function renderCurrent() {
   if (!c) { $('cur').innerHTML = '<div class="muted">Enter two values and press Calculate.</div>'; $('next').style.display = 'none'; return; }
   const p = c.props, two = p.phase === 6;
   let h = `<div class="cur-head"><span class="num">${c.n}</span><span class="fl">${esc(c.fluid)}</span><span class="pill ${p.phaseClass}">${p.phaseName}</span></div>
-    <div class="how">${esc(c.how)}</div>`;
+    <div class="how">${esc(howText(c))}</div>`;
+  if (c.fluid !== fluid) h += `<div class="same">This is ${esc(c.fluid)}. Press Calculate to get a state for ${esc(fluid)}.</div>`;
   if (c.from) {
     const a = getE(c.from);
     if (a) {
@@ -407,13 +453,14 @@ function renderCurrent() {
       h += `<div class="delta">From #${a.n}: ΔT = <b>${fmtNum(dDisp('T', p.T - a.props.T))} ${dUnit('T')}</b> · ΔP = <b>${fmtNum(dDisp('P', clean(p.P - a.props.P, a.props.P)))} ${dUnit('P')}</b> · Δh = <b>${fmtNum(dDisp('H', dh))} ${dUnit('H')}</b>${word ? ' (' + word + ')' : ''}</div>`;
     }
   }
+  warnTexts(c).forEach(w => { h += `<div class="same">⚠ ${esc(w)}</div>`; });
   if (c.same) h += `<div class="same">⚠ Same state as #${c.same}. Change an input to get a new state.</div>`;
   const tile = (k, q, v, txt) => `<div class="tile"><div class="k">${k}</div><div class="v">${txt ?? fmtNum(toDisp(q, v))}</div><div class="u">${unitLabel(q)}</div></div>`;
   h += '<div class="tiles">' + tile('Temperature T', 'T', p.T) + tile('Pressure P', 'P', p.P) + tile('Density D', 'D', p.D) +
     tile('Enthalpy H', 'H', p.H) + tile('Entropy S', 'S', p.S) +
     (two ? tile('Vapour quality Q', 'Q', p.Q, fmtNum(p.Q, 4))
          : Number.isFinite(p.margin) ? `<div class="tile"><div class="k">${p.margin >= 0 ? 'Superheat' : 'Subcooling'} vs ${Math.abs(p.glide) > 0.01 ? (p.margin >= 0 ? 'dew point' : 'bubble point') : 'Tsat'}</div><div class="v">${fmtNum(Math.abs(toDisp('dT', p.margin)))}</div><div class="u">${unitLabel('dT')} · Tsat ${withU('T', p.Tsat)}</div></div>`
-         : `<div class="tile"><div class="k">Compressibility Z</div><div class="v">${fmtNum(p.Z, 4)}</div><div class="u">above critical pressure</div></div>`) + '</div>';
+         : `<div class="tile"><div class="k">Compressibility Z</div><div class="v">${fmtNum(p.Z, 4)}</div><div class="u">no Tsat: ${p.noTsat || 'no value here'}</div></div>`) + '</div>';
   const rows = [
     ['Internal energy U', 'U', p.U], ...(Math.abs(p.glide) > 0.01 ? [['Bubble point at P', 'T', p.Tbub], ['Dew point at P', 'T', p.Tdew]] : [['Saturation T at P', 'T', p.Tsat]]), ['Cp', 'Cp', p.Cp], ['Cv', 'Cp', p.Cv], ['γ = Cp/Cv', 'gamma', p.gamma],
     ['Compressibility Z', 'Z', p.Z], ['Viscosity μ', 'mu', p.mu], ['Conductivity k', 'k', p.k], ['Speed of sound', 'a', p.a], ['Surface tension σ', 'sigma', p.sigma],
@@ -423,14 +470,15 @@ function renderCurrent() {
     let txt, note = '';
     if (two && TWO_UNDEF.has(keyOf[k])) { txt = '—'; note = 'not defined in two-phase'; }
     else if (k.startsWith('Surface') && !two) { txt = '—'; note = 'two-phase only'; }
-    else if ((k.startsWith('Saturation') || k.startsWith('Bubble') || k.startsWith('Dew')) && !Number.isFinite(v)) { txt = '—'; note = 'above critical pressure'; }
+    else if ((k.startsWith('Saturation') || k.startsWith('Bubble') || k.startsWith('Dew')) && !Number.isFinite(v)) { txt = '—'; note = p.noTsat || 'no value here'; }
+    else if (!Number.isFinite(v) && p.why && p.why[keyOf[k]]) { txt = '—'; note = p.why[keyOf[k]]; }
     else txt = fmtNum(toDisp(q, v));
     return `<tr><td class="k">${k}</td><td class="v">${txt}</td><td class="u">${note || unitLabel(q)}</td></tr>`;
   });
   const open = $('cur').querySelector('details.more')?.open ? ' open' : '';
   h += `<details class="more"${open}><summary>More properties</summary><div class="more-grid"><table class="mt">${tr.slice(0, 5).join('')}</table><table class="mt">${tr.slice(5).join('')}</table></div></details>`;
   $('cur').innerHTML = h;
-  $('next').style.display = 'block';
+  $('next').style.display = c.fluid === fluid ? 'block' : 'none';
   document.querySelectorAll('.step').forEach(b => b.classList.toggle('active', b.dataset.step === step));
   renderStepForm();
 }
@@ -490,7 +538,8 @@ function runStep() {
   const c = getE(cur), f = c.fluid, p = c.props;
   const err = (m) => { const e = $('sErr'); e.textContent = m; e.style.display = 'block'; };
   try {
-    let out, kind, how;
+    let out, kind, desc;
+    const warn = [];
     const P2 = stepVals.P2;
     if (step === 'S') {
       const eta = stepVals.eta;
@@ -502,30 +551,32 @@ function runStep() {
       const h2 = eta === 1 ? iso.H : comp ? p.H + (iso.H - p.H) / eta : p.H - eta * (p.H - iso.H);
       out = eta === 1 ? iso : engine.flashPH(f, P2, h2, fmtMsg);
       kind = comp ? 'Compressor' : 'Turbine';
-      how = `${comp ? 'Compressor / pump' : 'Turbine / expander'} from #${c.n}: P = ${withU('P', P2)}, ηs = ${eta}` + (eta < 1 ? ` (isentropic outlet T2s = ${withU('T', iso.T)})` : ' (ideal)');
+      desc = { k: 'S', P2, eta, T2s: iso.T, up: comp };
+      if (comp && p.phase === 6 && p.Q > 1e-6 && p.Q < 1 - 1e-6) warn.push({ k: 'wetIn', Q: p.Q });
+      if (!comp && p.phase !== 0 && p.phase !== 3 && out.phase === 6 && (f === 'Water' ? out.Q < 0.88 : p.phase !== 6 && out.Q < 1 - 1e-6)) warn.push({ k: 'wetOut', Q: out.Q });
     } else if (step === 'H') {
       if (!Number.isFinite(P2)) return err('Enter the new pressure.');
       if (Math.abs(P2 - p.P) <= 1e-9 * p.P) return err('The new pressure is the same as the current pressure.');
       out = engine.flashPH(f, P2, p.H, fmtMsg);
-      if (P2 < p.P) { kind = 'Valve'; how = `Valve / choke from #${c.n}: P = ${withU('P', P2)} (same H)`; }
-      else { kind = 'Isenthalpic'; how = `Constant-enthalpy state from #${c.n}: P = ${withU('P', P2)} (pressure rise, so not a valve)`; }
+      kind = P2 < p.P ? 'Valve' : 'Isenthalpic';
+      desc = { k: 'H', P2, up: P2 > p.P };
     } else if (step === 'P') {
       if (stepVals.mode === 'T') {
         if (!Number.isFinite(stepVals.T2)) return err('Enter the new temperature.');
         out = engine.flash(f, 'TP', stepVals.T2, p.P, fmtMsg);
-        how = `Heater / cooler from #${c.n}: T = ${withU('T', stepVals.T2)} at the same P`;
+        desc = { k: 'PT', T2: stepVals.T2 };
       } else {
         out = engine.flash(f, 'PQ', p.P, stepVals.Q2, fmtMsg);
-        how = `Heater / cooler from #${c.n}: Q = ${stepVals.Q2} at the same P`;
+        desc = { k: 'PQ', Q2: stepVals.Q2 };
       }
       kind = 'Heater / cooler';
     } else if (step === 'T') {
       if (!Number.isFinite(P2)) return err('Enter the new pressure.');
       out = engine.flash(f, 'TP', p.T, P2, fmtMsg);
       kind = 'Isothermal';
-      how = `Isothermal from #${c.n}: P = ${withU('P', P2)} at the same T`;
+      desc = { k: 'T', P2 };
     }
-    addState({ fluid: f, kind, how, props: out, from: c.n });
+    addState({ fluid: f, kind, desc, props: out, from: c.n, warn });
   } catch (e) {
     err(e instanceof FlashError ? e.message : 'Calculation failed: ' + (e && e.message ? e.message : e));
   }
@@ -548,7 +599,7 @@ function renderHistory() {
   [...hist].reverse().forEach(e => {
     const p = e.props;
     h += `<tr data-row="${e.n}" class="${e.n === cur ? 'cur' : ''}"><td><input type="checkbox" data-cmp="${e.n}"${cmpSel.includes(e.n) ? ' checked' : ''}></td>
-      <td class="n">${e.n}</td><td>${esc(e.fluid)}</td><td class="howc">${esc(e.how)}</td><td><span class="pill ${p.phaseClass}">${p.phaseName}</span></td>
+      <td class="n">${e.n}</td><td>${esc(e.fluid)}</td><td class="howc">${esc(howText(e))}</td><td><span class="pill ${p.phaseClass}">${p.phaseName}</span>${warnTexts(e).length ? `<span class="flag" title="${esc(warnTexts(e).join(' '))}">⚠</span>` : ''}</td>
       <td>${fmtNum(toDisp('T', p.T))}</td><td>${fmtNum(toDisp('P', p.P))}</td><td>${fmtNum(toDisp('H', p.H))}</td><td>${fmtNum(toDisp('S', p.S))}</td><td>${fmtNum(toDisp('D', p.D))}</td>
       <td>${p.phase === 6 ? fmtNum(p.Q, 4) : '—'}</td><td><button class="btn x" data-del="${e.n}" title="Remove">✕</button></td></tr>`;
   });
@@ -560,18 +611,18 @@ function onHistClick(ev) {
     const n = +del.dataset.del, i = hist.findIndex(x => x.n === n);
     hist.splice(i, 1);
     cmpSel = cmpSel.filter(x => x !== n);
-    if (cur === n) { cur = hist.length ? hist[hist.length - 1].n : null; step = null; }
+    if (cur === n) { cur = hist.length ? hist[hist.length - 1].n : null; step = null; if (cur !== null) setFluid(getE(cur).fluid); }
     renderAll(); return;
   }
   if (ev.target.closest('input[data-cmp]')) return;
   const row = ev.target.closest('tr[data-row]');
-  if (row) { cur = +row.dataset.row; step = null; renderAll(); $('curCard').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }
+  if (row) { cur = +row.dataset.row; step = null; setFluid(getE(cur).fluid); renderAll(); $('curCard').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }
 }
 function onHistChange(ev) {
   const cb = ev.target.closest('input[data-cmp]'); if (!cb) return;
   const n = +cb.dataset.cmp;
   cmpSel = cb.checked ? cmpSel.filter(x => x !== n).concat(n).slice(-2) : cmpSel.filter(x => x !== n);
-  renderHistory(); renderCompare();
+  renderHistory(); renderCompare(); save();
   if (cmpSel.length === 2) $('compare').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 }
 
@@ -604,8 +655,12 @@ function renderCompare() {
   if (Math.abs(rp - 1) > 1e-6 && !sameS && !sameH) {
     try {
       const h2s = engine.flashPS(A.fluid, b.P, a.S, fmtMsg).H;
-      if (rp > 1 && dh > 0) tiles.push(`<div class="tile"><div class="k">Implied isentropic efficiency</div><div class="v">${fmtNum((h2s - a.H) / dh * 100, 4)} %</div><div class="u">compression</div></div>`);
-      if (rp < 1 && dh < 0) tiles.push(`<div class="tile"><div class="k">Implied isentropic efficiency</div><div class="v">${fmtNum((a.H - b.H) / (a.H - h2s) * 100, 4)} %</div><div class="u">expansion</div></div>`);
+      let eta = NaN;
+      if (rp > 1 && dh > 0) eta = (h2s - a.H) / dh;
+      if (rp < 1 && dh < 0) eta = (a.H - b.H) / (a.H - h2s);
+      const kindT = rp > 1 ? 'compression' : 'expansion';
+      if (eta > 1 + 1e-6) tiles.push(`<div class="tile"><div class="k">Implied isentropic efficiency</div><div class="v" style="color:var(--warn);font-size:1.05rem">⚠ Not one machine</div><div class="u">above 100 %: heat was removed between #${A.n} and #${B.n}</div></div>`);
+      else if (eta > 0) tiles.push(`<div class="tile"><div class="k">Implied isentropic efficiency</div><div class="v">${fmtNum(eta * 100, 4)} %</div><div class="u">${kindT}, if #${A.n} → #${B.n} is one adiabatic machine</div></div>`);
     } catch (e) {}
   }
   let note = '';
@@ -616,34 +671,53 @@ function renderCompare() {
     <div class="table-wrap">${t}</div>
     <div class="cmp-flow">Mass flow ṁ <input type="number" step="any" id="cmpFlow" value="${cmpFlow.v}"><select id="cmpFlowU">${Object.keys(FLOWU).map(u => `<option${u === cmpFlow.u ? ' selected' : ''}>${u}</option>`).join('')}</select></div>
     <div class="tiles">${tiles.join('')}</div>${note ? `<div class="note">${note}</div>` : ''}`;
-  $('cmpClear').onclick = () => { cmpSel = []; renderHistory(); renderCompare(); };
-  $('cmpFlow').oninput = () => { cmpFlow.v = parseFloat($('cmpFlow').value); updPow(); };
-  $('cmpFlowU').onchange = () => { cmpFlow.u = $('cmpFlowU').value; updPow(); };
+  $('cmpClear').onclick = () => { cmpSel = []; renderHistory(); renderCompare(); save(); };
+  $('cmpFlow').oninput = () => { cmpFlow.v = parseFloat($('cmpFlow').value); updPow(); save(); };
+  $('cmpFlowU').onchange = () => { cmpFlow.u = $('cmpFlowU').value; updPow(); save(); };
   updPow();
 }
 function updPow() {
   const kW = cmpFlow.v * FLOWU[cmpFlow.u] * cmpDh / 1000;
-  $('cmpPow').textContent = fmtNum(Math.abs(kW));
-  $('cmpPowU').textContent = 'kW' + (kW > 0 ? ' · into the fluid' : kW < 0 ? ' · out of the fluid' : '');
+  const hp = units.T === '°F';
+  $('cmpPow').textContent = fmtNum(Math.abs(hp ? kW / 0.7456999 : kW));
+  $('cmpPowU').textContent = (hp ? 'hp' : 'kW') + (kW > 0 ? ' · into the fluid' : kW < 0 ? ' · out of the fluid' : '');
 }
 
 /* ───────── CSV ───────── */
 function csv() {
-  const R = [['#', 'Fluid', 'How', 'Phase', `T [${unitLabel('T')}]`, `P [${unitLabel('P')}]`, `H [${unitLabel('H')}]`, `S [${unitLabel('S')}]`, `D [${unitLabel('D')}]`, 'Q [-]', `U [${unitLabel('U')}]`, `Cp [${unitLabel('Cp')}]`, `Cv [${unitLabel('Cp')}]`, 'Z [-]', `mu [${unitLabel('mu')}]`, 'k [W/m.K]', 'a [m/s]']];
+  const R = [['#', 'Fluid', 'How', 'Phase', `T [${unitLabel('T')}]`, `P [${unitLabel('P')}]`, `H [${unitLabel('H')}]`, `S [${unitLabel('S')}]`, `D [${unitLabel('D')}]`, 'Q [-]', `U [${unitLabel('U')}]`, `Cp [${unitLabel('Cp')}]`, `Cv [${unitLabel('Cp')}]`, 'Z [-]', `mu [${unitLabel('mu')}]`, 'k [W/m.K]', 'a [m/s]', 'Warnings']];
   const n = (q, v) => { const d = toDisp(q, v); return Number.isFinite(d) ? +d.toPrecision(8) : ''; };
   hist.forEach(e => {
     const p = e.props, two = p.phase === 6;
-    R.push([e.n, e.fluid, e.how, p.phaseName, n('T', p.T), n('P', p.P), n('H', p.H), n('S', p.S), n('D', p.D), two ? n('Q', p.Q) : '', n('U', p.U),
-      two ? '' : n('Cp', p.Cp), two ? '' : n('Cp', p.Cv), two ? '' : n('Z', p.Z), two ? '' : n('mu', p.mu), two ? '' : n('k', p.k), two ? '' : n('a', p.a)]);
+    R.push([e.n, e.fluid, howText(e), p.phaseName, n('T', p.T), n('P', p.P), n('H', p.H), n('S', p.S), n('D', p.D), two ? n('Q', p.Q) : '', n('U', p.U),
+      two ? '' : n('Cp', p.Cp), two ? '' : n('Cp', p.Cv), two ? '' : n('Z', p.Z), two ? '' : n('mu', p.mu), two ? '' : n('k', p.k), two ? '' : n('a', p.a), warnTexts(e).join(' ')]);
   });
   return R.map(r => r.map(x => `"${String(x).replace(/"/g, '""')}"`).join(',')).join('\n');
 }
 
 /* ───────── setup ───────── */
 const COMMON = ['Water', 'Methane', 'Ethane', 'n-Propane', 'n-Butane', 'IsoButane', 'CarbonDioxide', 'Nitrogen', 'Oxygen', 'Air', 'Hydrogen', 'Helium', 'Argon', 'Ammonia', 'R134a', 'R32', 'R410A', 'R1234yf', 'R1234ze(E)', 'R404A', 'R407C'];
+const FORMULA = { Water: 'H2O', Methane: 'CH4', Ethane: 'C2H6', 'n-Propane': 'C3H8', 'n-Butane': 'n-C4H10', IsoButane: 'i-C4H10', CarbonDioxide: 'CO2', Nitrogen: 'N2', Oxygen: 'O2', Hydrogen: 'H2', Helium: 'He', Argon: 'Ar', Ammonia: 'NH3',
+  HydrogenSulfide: 'H2S', CarbonMonoxide: 'CO', SulfurDioxide: 'SO2', CarbonylSulfide: 'COS', NitrousOxide: 'N2O', HydrogenChloride: 'HCl', SulfurHexafluoride: 'SF6', Ethylene: 'C2H4', Propylene: 'C3H6', 'n-Pentane': 'n-C5H12', Isopentane: 'i-C5H12', 'n-Hexane': 'n-C6H14', HeavyWater: 'D2O' };
+const EXTRA = { Water: ['steam'], IsoButane: ['i-butane'], HydrogenSulfide: ['hydrogen sulphide', 'sour gas'], SulfurDioxide: ['sulphur dioxide'], CarbonDioxide: ['dry ice'] };
+const fluidLabel = (f) => FORMULA[f] ? `${f} (${FORMULA[f]})` : f;
+const norm = (x) => x.toLowerCase().replace(/[^a-z0-9]/g, '');
+let fluidIndex = null;
+function searchFluids(text) {
+  const t = norm(text); if (!t) return [];
+  if (!fluidIndex) fluidIndex = engine.fluids().map(f => ({ f, keys: [...new Set([f, FORMULA[f] || '', ...engine.aliases(f), ...(EXTRA[f] || [])].map(norm).filter(Boolean))] }));
+  const score = (k) => Math.min(...k.map(x => x === t ? 0 : x.startsWith(t) ? 1 : x.includes(t) ? 2 : 9));
+  return fluidIndex.map(x => ({ f: x.f, s: score(x.keys), c: COMMON.includes(x.f) ? 0 : 1 })).filter(x => x.s < 9).sort((a, b) => a.s - b.s || a.c - b.c || a.f.localeCompare(b.f)).map(x => x.f);
+}
+function renderHits() {
+  const text = $('fluidSearch').value, hits = searchFluids(text).slice(0, 6);
+  $('fluidHits').innerHTML = !norm(text) ? '' : hits.length ? hits.map(f => `<button type="button" data-fluid="${esc(f)}">${esc(fluidLabel(f))}</button>`).join('') : '<span class="none">No fluid matches. Mixtures such as natural gas are not included.</span>';
+}
+function pickFluid(f) { $('fluidSearch').value = ''; renderHits(); setFluid(f); renderAll(); }
 function fillSetup() {
   const fl = engine.fluids(), common = COMMON.filter(c => fl.includes(c));
-  $('fluid').innerHTML = `<optgroup label="Common">${common.map(f => `<option>${f}</option>`).join('')}</optgroup><optgroup label="All CoolProp fluids">${fl.filter(f => !common.includes(f)).map(f => `<option>${f}</option>`).join('')}</optgroup>`;
+  const opt = (f) => `<option value="${esc(f)}">${esc(fluidLabel(f))}</option>`;
+  $('fluid').innerHTML = `<optgroup label="Common">${common.map(opt).join('')}</optgroup><optgroup label="All CoolProp fluids">${fl.filter(f => !common.includes(f)).map(opt).join('')}</optgroup>`;
   for (const q of ['T', 'P', 'H', 'S', 'D', 'mu']) $('u_' + q).innerHTML = Object.keys(UNITS[q]).map(u => `<option>${u}</option>`).join('');
 }
 function syncSetup() {
@@ -655,25 +729,50 @@ function syncSetup() {
   if (!inf.pure) { const g = engine.Tdew(fluid, ATM) - engine.Tbubble(fluid, ATM); if (Number.isFinite(g)) glideTxt = ` Glide at 1 atm: ${fmtNum(toDisp('dT', g), 3)} ${unitLabel('dT')}.`; }
   $('fluidNote').textContent = inf.pure ? '' : `Blend (pseudo-pure): bubble and dew points differ.${glideTxt} Superheat is measured from the dew point, subcooling from the bubble point.`;
 }
-function renderAll() { syncSetup(); renderPairSeg(); renderInputs(); renderCurrent(); renderHistory(); renderCompare(); }
-function save() { try { localStorage.setItem('engcalc-flash-v2', JSON.stringify({ fluid, units, preset })); } catch (e) {} }
+function renderAll() { syncSetup(); renderPairSeg(); renderInputs(); renderCurrent(); renderHistory(); renderCompare(); save(); }
+/* Settings and history are kept in this browser. NaN becomes null in JSON and is turned back on load. */
+const KEY = 'engcalc-flash-v3', OLD_KEY = 'engcalc-flash-v2', MAX_SAVED = 300;
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify({ v: ENGINE_VERSION, fluid, units, preset, pair, cur, seq, cmpSel, cmpFlow, hist: hist.slice(-MAX_SAVED) })); } catch (e) {}
+}
 function load() {
+  let s = null;
+  try { s = JSON.parse(localStorage.getItem(KEY) || localStorage.getItem(OLD_KEY)); } catch (e) {}
+  if (!s) return;
   try {
-    const s = JSON.parse(localStorage.getItem('engcalc-flash-v2')); if (!s) return;
-    if (s.units && ['T', 'P', 'H', 'S', 'D', 'mu'].every(q => UNITS[q][s.units[q]])) { units = s.units; preset = s.preset || 'custom'; }
-    if (engine.fluids().includes(s.fluid)) fluid = s.fluid;
+    if (s.units) {
+      s.units.P = { 'Pa': 'Pa(a)', 'kPa': 'kPa(a)', 'bar': 'bar(a)', 'MPa': 'MPa(a)' }[s.units.P] || s.units.P;
+      if (['T', 'P', 'H', 'S', 'D', 'mu'].every(q => UNITS[q][s.units[q]])) { units = s.units; preset = s.preset || 'custom'; }
+    }
+    const fl = engine.fluids();
+    if (fl.includes(s.fluid)) fluid = s.fluid;
+    if (FLASH_PAIRS[s.pair]) pair = s.pair;
+    if (s.v !== ENGINE_VERSION || !Array.isArray(s.hist)) return;
+    for (const e of s.hist) {
+      if (!e || !e.props || !e.desc || !Number.isInteger(e.n) || !fl.includes(e.fluid) || !Number.isFinite(e.props.T) || !Number.isFinite(e.props.P)) continue;
+      for (const k in e.props) if (e.props[k] === null && k !== 'overT' && k !== 'overP') e.props[k] = NaN;
+      hist.push(e);
+    }
+    if (!hist.length) return;
+    seq = Math.max(s.seq || 0, ...hist.map(e => e.n));
+    cur = getE(s.cur) ? s.cur : hist[hist.length - 1].n;
+    cmpSel = (Array.isArray(s.cmpSel) ? s.cmpSel : []).filter(n => getE(n));
+    if (s.cmpFlow && FLOWU[s.cmpFlow.u] && Number.isFinite(s.cmpFlow.v)) cmpFlow = s.cmpFlow;
   } catch (e) {}
 }
 
 function wire() {
-  $('fluid').onchange = () => { fluid = $('fluid').value; srcs = ['', '']; hideErr(); syncSetup(); renderInputs(); save(); };
+  $('fluid').onchange = () => { setFluid($('fluid').value); renderAll(); };
+  $('fluidSearch').addEventListener('input', renderHits);
+  $('fluidSearch').addEventListener('keydown', (e) => { if (e.key === 'Enter') { const h = searchFluids($('fluidSearch').value)[0]; if (h) pickFluid(h); } });
+  $('fluidHits').addEventListener('click', (e) => { const b = e.target.closest('button[data-fluid]'); if (b) pickFluid(b.dataset.fluid); });
   $('unitPreset').onchange = () => { const p = $('unitPreset').value; if (PRESETS[p]) { units = { ...PRESETS[p] }; preset = p; renderAll(); save(); } };
   $('customToggle').onclick = (e) => { e.preventDefault(); $('unitsCustom').classList.toggle('open'); };
   for (const q of ['T', 'P', 'H', 'S', 'D', 'mu']) $('u_' + q).onchange = () => { units[q] = $('u_' + q).value; preset = 'custom'; renderAll(); save(); };
   $('pairSeg').addEventListener('click', (e) => { const b = e.target.closest('button[data-pair]'); if (b) setPair(b.dataset.pair); });
   $('pairSeg').addEventListener('change', (e) => { if (e.target.id === 'pairOther' && e.target.value) setPair(e.target.value); });
   ['in1', 'in2'].forEach((id, i) => {
-    $(id).addEventListener('input', () => { vals[i] = fromDisp(FLASH_PAIRS[pair].q[i], parseFloat($(id).value)); srcs[i] = ''; $(i ? 'src2' : 'src1').textContent = ''; });
+    $(id).addEventListener('input', () => { vals[i] = fromDisp(FLASH_PAIRS[pair].q[i], parseFloat($(id).value)); srcs[i] = ''; typed[i] = $(id).value !== ''; $(i ? 'src2' : 'src1').textContent = ''; });
     $(id).addEventListener('keydown', (e) => { if (e.key === 'Enter') calculate(); });
   });
   $('calc').onclick = calculate;
@@ -689,13 +788,13 @@ function wire() {
 
 (async () => {
   try {
-    const cp = await Module();
-    engine = new Engine(cp);
-    try { $('cpVer').textContent = cp.get_global_param_string('version'); } catch (e) {}
+    engine = new Engine(await loadCoolProp(Module));
+    try { $('cpVer').textContent = engine.version(); } catch (e) {}
     fillSetup(); load(); wire();
-    vals = [298.15, ATM];
+    if (hist.length) setPair(pair);     // saved history: inputs follow the current state
+    else { pair = 'TP'; vals = [298.15, ATM]; }
     renderAll();
-    calculate();                       // start with one state on screen
+    if (!hist.length) calculate();     // first visit: start with one state on screen
     $('loading').style.display = 'none';
   } catch (e) {
     $('loadMsg').innerHTML = `<span style="color:var(--unsafe)">The CoolProp engine could not load in this browser.</span><br><span style="font-size:.85rem">${esc(e && e.message ? e.message : e)}</span>`;
