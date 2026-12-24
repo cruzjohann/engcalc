@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pipeline and process calculators by Johann Cruz</title>
+<meta name="description" content="Six free browser tools for gas purging, fluid properties, liquid line hydraulics and pressure waves, by Johann Cruz.">
+<link rel="canonical" href="https://cruzjohann.github.io/engcalc/tools/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Pipeline and process calculators">
+<meta property="og:description" content="Six free browser tools for gas purging, fluid properties, liquid line hydraulics and pressure waves.">
+<meta property="og:url" content="https://cruzjohann.github.io/engcalc/tools/">
+<meta property="og:image" content="https://cruzjohann.github.io/engcalc/tools/preview.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="627">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#e8eff5">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect y='7' width='32' height='18' fill='%23d8be86'/%3E%3Crect y='7' width='17' height='18' fill='%233b6ea5'/%3E%3Crect x='17' y='7' width='5' height='18' fill='%23b83427'/%3E%3Cpath d='M0 6h32M0 26h32' stroke='%231b3149' stroke-width='4'/%3E%3C/svg%3E">
+<link rel="preload" href="fonts/fira-sans-extra-condensed-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face{font-family:"Fira Sans";font-weight:400;font-display:swap;src:url(fonts/fira-sans-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"Fira Sans";font-weight:600;font-display:swap;src:url(fonts/fira-sans-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:"Fira Sans Extra Condensed";font-weight:500;font-display:swap;src:url(fonts/fira-sans-extra-condensed-latin-500-normal.woff2) format("woff2")}
+@font-face{font-family:"Fira Sans Extra Condensed";font-weight:600;font-display:swap;src:url(fonts/fira-sans-extra-condensed-latin-600-normal.woff2) format("woff2")}
+:root{
+  --sheet:#e8eff5; --field:#f6f9fc; --ink:#1b3149; --text:#2f445a; --mute:#54687c; --line:#bccbd8;
+  --gas:#3b6ea5; --air:#d8be86; --alarm:#b83427;
+  --D:92px; --wall:5px; --edge:max(40px,calc((100vw - 1320px)/2)); --gap:76px;
+  --body:"Fira Sans",system-ui,sans-serif; --head:"Fira Sans Extra Condensed","Arial Narrow",sans-serif;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+@media (prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
+body{margin:0;background:var(--sheet);color:var(--text);font:400 18px/1.55 var(--body);overflow-x:hidden}
+a{color:var(--ink);text-decoration-thickness:1px;text-underline-offset:.22em}
+a:hover{color:var(--gas);text-decoration-thickness:2px}
+:focus-visible{outline:3px solid var(--alarm);outline-offset:4px}
+h1,h2,h3,p,ul,figure{margin:0}
+
+.top{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:6px 32px;padding:26px var(--edge) 0;font-size:17px}
+.top b{color:var(--ink);font-weight:600}
+.top nav{display:flex;flex-wrap:wrap;gap:4px 28px}
+.top nav a{text-decoration:none;padding:4px 0}
+.top nav a:hover{text-decoration:underline}
+
+.intro{padding:58px var(--edge) 0}
+h1{font:600 clamp(56px,10.4vw,148px)/.88 var(--head);letter-spacing:-.012em;color:var(--ink);max-width:9.2em;text-wrap:balance;margin-left:-.03em}
+.intro p{max-width:35em;margin-top:28px;font-size:21px;line-height:1.5}
+
+.run{position:relative;margin-top:14px}
+.run canvas{display:block;width:100%}
+.run .note{position:absolute;left:calc(var(--edge) + var(--D) + var(--gap));right:var(--edge);top:0;max-width:44em;font-size:16px;color:var(--mute)}
+
+main{position:relative;padding:0 var(--edge) 0 calc(var(--edge) + var(--D) + var(--gap))}
+.spine{position:absolute;left:var(--edge);top:0;bottom:0;width:var(--D);background:var(--air);border:solid var(--ink);border-width:0 var(--wall);overflow:hidden}
+.spine i{position:absolute;left:0;right:0;top:0;display:block}
+.spine .gas{height:100%;background:var(--gas);transform:translateY(-100%);will-change:transform}
+.spine .mix{will-change:transform;transform:translateY(-3000px)}
+.hatch{background:repeating-linear-gradient(-45deg,#b83427 0 3px,#d98b80 3px 9px)}
+.spine .shade{bottom:0}
+
+section{position:relative;padding:84px 0 72px;scroll-margin-top:0}
+section:first-of-type{padding-top:64px}
+.tee{position:absolute;left:calc(-1*var(--gap) - var(--wall));width:calc(var(--gap) - 14px);height:46px;margin-top:7px;background:var(--air);border:solid var(--ink);border-width:var(--wall) 0;overflow:hidden}
+.tee::before{content:"";position:absolute;inset:0;background:var(--gas);transform:scaleX(0);transform-origin:0 50%;transition:transform .7s cubic-bezier(.3,.7,.3,1)}
+.tee.on::before{transform:none}
+.tee::after{content:"";position:absolute;inset:0}
+.flange{position:absolute;left:-19px;width:9px;height:66px;margin-top:-3px;background:var(--ink)}
+h2{font:600 clamp(44px,5.6vw,76px)/1 var(--head);color:var(--ink);letter-spacing:-.005em;padding-left:8px;margin-bottom:44px}
+h3{font:600 clamp(25px,2.3vw,30px)/1.2 var(--body);color:var(--ink);letter-spacing:-.012em}
+h3 a{text-decoration:none}
+h3 a:hover{text-decoration:underline}
+
+.tool{margin-bottom:84px}
+.wide .text{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:12px 48px;margin-bottom:26px}
+.split{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,7fr);gap:32px 56px;align-items:start}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:64px 56px}
+.lead{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,4fr);gap:56px;align-items:start}
+.lead .tool,.pair .tool,.tool:last-child{margin-bottom:0}
+.text p{max-width:36em}
+.split .text>*+*,.pair .text>*+*,.lead .text>*+*{margin-top:14px}
+.pair figure,.lead figure{margin-bottom:24px}
+.go{display:flex;flex-wrap:wrap;align-items:center;gap:12px 24px;margin-top:20px!important}
+.btn{display:inline-block;background:var(--ink);color:#fff;text-decoration:none;font-weight:600;font-size:17px;padding:11px 20px 12px;border-radius:2px}
+.btn:hover{background:var(--gas);color:#fff}
+.small{font-size:16px;color:var(--mute)}
+figure a{display:block;text-decoration:none}
+figure svg{display:block;width:100%;overflow:visible;font-family:var(--body)}
+figcaption{margin-top:10px;font-size:16px;line-height:1.45;color:var(--mute);max-width:46em}
+
+.list{list-style:none;padding:0;border-top:2px solid var(--ink)}
+.list li{padding:16px 0 18px;border-bottom:1px solid var(--line)}
+.list a{font-weight:600}
+.list span{display:block;font-size:16px;color:var(--mute);margin-top:2px}
+h4{margin:0 0 14px;font:600 20px/1.3 var(--body);color:var(--ink)}
+.after{margin-top:72px}
+
+footer{position:relative;background:var(--ink);color:#d5e0ea;padding:52px var(--edge) 60px calc(var(--edge) + var(--D) + var(--gap));display:grid;grid-template-columns:minmax(0,7fr) minmax(0,4fr);gap:28px 56px}
+footer::before{content:"";position:absolute;left:calc(var(--edge) - 18px);top:-12px;width:calc(var(--D) + 36px);height:12px;background:var(--ink)}
+footer p{max-width:36em}
+footer a{color:#fff}
+footer a:hover{color:var(--air)}
+footer :focus-visible{outline-color:var(--air)}
+
+@media (max-width:1080px){
+  :root{--D:64px;--gap:56px;--edge:28px;--wall:4px}
+  .lead,.split{grid-template-columns:minmax(0,1fr)}
+  .split figure{order:-1}
+  .tee{height:36px;margin-top:6px}.flange{height:54px;left:-19px}
+}
+@media (max-width:720px){
+  :root{--D:30px;--gap:30px;--edge:16px;--wall:3px}
+  body{font-size:17px}
+  .top{padding-top:18px;font-size:16px}.top nav{gap:2px 20px}
+  .top nav a{padding:6px 0}
+  .intro{padding-top:36px}.intro p{font-size:18px;margin-top:20px}
+  .run .note{font-size:15px;line-height:1.4}
+  section{padding:56px 0 24px}section:first-of-type{padding-top:44px}
+  h2{margin-bottom:28px;padding-left:0}
+  .tee{width:18px;height:20px;margin-top:12px}.flange{left:-13px;width:5px;height:32px;margin-top:6px}
+  .wide .text,.pair,footer{grid-template-columns:minmax(0,1fr)}
+  .tool{margin-bottom:60px}.after{margin-top:56px}
+  footer::before{left:calc(var(--edge) - 8px);width:calc(var(--D) + 16px);height:8px;top:-8px}
+  figcaption,.small,.list span{font-size:15px}
+}
+@media (prefers-reduced-motion:reduce){.tee::before{transition:none}.mv{display:none}}
+</style>
+</head>
+<body>
+<header>
+  <div class="top">
+    <div><b>Johann Cruz</b>, Senior Process Engineer</div>
+    <nav aria-label="Tool groups"><a href="#purging">Gas purging</a><a href="#fluids">Fluid properties</a><a href="#liquid">Liquid lines</a><a href="#waves">Pressure waves</a></nav>
+  </div>
+  <div class="intro">
+    <h1>Pipeline and process calculators</h1>
+    <p>Six free tools for gas purging, fluid properties, liquid line hydraulics and pressure waves. They open in your browser and need no sign-up.</p>
+  </div>
+  <div class="run">
+    <canvas id="run" role="img" aria-label="Section of a 24-inch pipeline. Natural gas pushes air out of the line, with a flammable zone between them that gets longer with distance: 31.5&nbsp;m after 5&nbsp;km."></canvas>
+    <p class="note">Gas pushing air out of a 24-inch line. The flammable zone between them gets longer as it moves.<span class="mv"> Scroll to move it along this page.</span> Not to scale.</p>
+  </div>
+</header>
+
+<main id="main">
+  <div class="spine" id="spine" aria-hidden="true"><i class="gas"></i><i class="mix"><i class="hatch"></i></i><i class="shade"></i></div>
+
+  <section id="purging">
+    <div class="tee" aria-hidden="true"></div><div class="flange" aria-hidden="true"></div>
+    <h2>Gas purging</h2>
+    <article class="tool wide">
+      <div class="text">
+        <h3><a href="../">Pipeline purging safety assessment</a></h3>
+        <div>
+          <p>Checks whether a gas line can be purged directly or needs a slug of nitrogen between the gas and the air. Enter the pipe size and the segment length. It gives the direct purge limit and the nitrogen slug size.</p>
+          <p class="go"><a class="btn" href="../">Open purging assessment</a></p>
+        </div>
+      </div>
+      <figure><a href="../" tabindex="-1" aria-hidden="true"><svg data-fig="limit"></svg></a>
+        <figcaption>Direct purge limit by pipe size, for natural gas and air in a smooth pipe near atmospheric pressure.</figcaption></figure>
+    </article>
+    <div class="lead">
+      <article class="tool">
+        <figure><a href="../purging-demo/" tabindex="-1" aria-hidden="true"><svg data-fig="runs"></svg></a>
+          <figcaption>Highest gas velocity in the line during the first three minutes of the purge.</figcaption></figure>
+        <div class="text">
+          <h3><a href="../purging-demo/">One 5&nbsp;km line, purged two ways</a></h3>
+          <p>An animated model of a DN600 polyethylene line. One purge uses the sectioning valve, opened two turns. The other uses a DN80 bypass. It compares gas velocity with the 20&nbsp;m/s limit for static electricity.</p>
+          <p class="go"><a class="btn" href="../purging-demo/">Open purge animation</a><span class="small">Loads 19&nbsp;MB of results</span></p>
+        </div>
+      </article>
+      <div>
+        <h4>Papers and article</h4>
+        <ul class="list">
+          <li><a href="../paper/Pipeline_Purging_Safety_Assessment_Cruz.pdf">Purging assessment method</a><span>Equations and basis, PDF</span></li>
+          <li><a href="../paper/Nitrogen_Slug_Sizing_Cruz.pdf">Nitrogen slug sizing</a><span>Basis, checks and limits, PDF</span></li>
+          <li><a href="https://www.linkedin.com/pulse/pipeline-purging-when-direct-actually-safe-johann-cruz-fnb0c/">When is a direct purge safe?</a><span>Article on LinkedIn</span></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section id="fluids">
+    <div class="tee" aria-hidden="true"></div><div class="flange" aria-hidden="true"></div>
+    <h2>Fluid properties</h2>
+    <article class="tool split">
+      <div class="text">
+        <h3><a href="../flash/">Fluid property flash calculator</a></h3>
+        <p>Density, enthalpy, entropy, viscosity, phase and more for 123 fluids, calculated by CoolProp.</p>
+        <p>Enter two known values, such as temperature and pressure. For the next state, keep entropy, enthalpy, pressure or temperature the same and change one other value.</p>
+        <p class="go"><a class="btn" href="../flash/">Open flash calculator</a></p>
+      </div>
+      <figure><a href="../flash/" tabindex="-1" aria-hidden="true"><svg data-fig="fan"></svg></a>
+        <figcaption>Propane at 90&nbsp;°C and 20&nbsp;bar, and four next states from it. The first three end at 3&nbsp;bar.</figcaption></figure>
+    </article>
+  </section>
+
+  <section id="liquid">
+    <div class="tee" aria-hidden="true"></div><div class="flange" aria-hidden="true"></div>
+    <h2>Liquid lines</h2>
+    <article class="tool wide">
+      <div class="text">
+        <h3><a href="../hydraulics/">Line hydraulics builder</a></h3>
+        <div>
+          <p>Build a line or a network from pipes, fittings, pumps, control valves and orifices. It solves the flows and pressures, compares cases and prints a report. For liquids only.</p>
+          <p class="go"><a class="btn" href="../hydraulics/">Open line builder</a><a href="../hydraulics/docs/Line-Hydraulics-Builder-Guide.pdf">User guide (PDF)</a><a href="../hydraulics/docs/Line-Hydraulics-Technical-Reference.pdf">Technical reference (PDF)</a></p>
+        </div>
+      </div>
+      <figure><a href="../hydraulics/" tabindex="-1" aria-hidden="true"><svg data-fig="line"></svg></a>
+        <figcaption>Pressure along an example line: water at 20&nbsp;°C, 100&nbsp;m³/h, in 6-inch schedule 40 steel pipe.</figcaption></figure>
+    </article>
+  </section>
+
+  <section id="waves">
+    <div class="tee" aria-hidden="true"></div><div class="flange" aria-hidden="true"></div>
+    <h2>Pressure waves</h2>
+    <div class="pair">
+      <article class="tool">
+        <figure><a href="../accumulator/" tabindex="-1" aria-hidden="true"><svg data-fig="acc"></svg></a>
+          <figcaption>Head swing at the valve against how fast the valve opens and closes. The accumulator holds 0.5&nbsp;m³ of gas and sits at the valve.</figcaption></figure>
+        <div class="text">
+          <h3><a href="../accumulator/">Accumulator placement</a></h3>
+          <p>Move an accumulator along the line and see how the head swing at the valve changes. A good position for one frequency can be a bad one for another.</p>
+          <p class="go"><a class="btn" href="../accumulator/">Open accumulator tool</a></p>
+        </div>
+      </article>
+      <article class="tool">
+        <figure><a href="../leak-blockage/" tabindex="-1" aria-hidden="true"><svg data-fig="leak"></svg></a>
+          <figcaption>Response of a leaking 1,600&nbsp;m pipe at the even harmonics. The spacing of the pattern gives the distance of the leak from one end.</figcaption></figure>
+        <div class="text">
+          <h3><a href="../leak-blockage/">Leak and blockage finder</a></h3>
+          <p>Place a leak or a partial blockage in the pipe. The tool estimates its position and size from the response to an oscillating valve.</p>
+          <p class="go"><a class="btn" href="../leak-blockage/">Open leak and blockage tool</a></p>
+        </div>
+      </article>
+    </div>
+    <div class="after">
+      <h4>Code and article</h4>
+      <ul class="list">
+        <li><a href="https://github.com/cruzjohann/engcalc/tree/main/tmm-checks">Transfer matrix checks</a><span>Python and MATLAB code compared with the examples in Chaudhry, Applied Hydraulic Transients</span></li>
+        <li><a href="https://www.linkedin.com/pulse/where-locate-accumulator-chaudhry-example-8-2-again-johann-cruz-vvhcc/">Where to locate an accumulator</a><span>Article on LinkedIn</span></li>
+      </ul>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <p>These are screening tools. Check the results against the applicable codes and your project data before you use them in a design.</p>
+  <p>Johann Cruz<br><a href="https://github.com/cruzjohann/engcalc">Source code on GitHub</a></p>
+</footer>
+
+<noscript><style>.run,.spine,.tee,.flange,figure{display:none}main{padding-top:20px}</style></noscript>
+<script>
+const DATA={"purge":[[6.0,1.275],[7.5,1.855],[9.0,2.407],[10.5,2.92],[12.0,3.393],[13.5,3.829],[15.0,4.23],[16.5,4.6],[18.0,4.942],[19.5,5.26],[21.0,5.557],[22.5,5.834],[24.0,6.094],[25.5,6.338],[27.0,6.569],[28.5,6.787],[30.0,6.994],[31.5,7.19],[33.0,7.377],[34.5,7.556],[36.0,7.726],[37.5,7.89],[39.0,8.046],[40.5,8.197],[42.0,8.341],[43.5,8.481],[45.0,8.615],[46.5,8.744],[48.0,8.87]],"front":{"L":5000,"s":36.647,"lf":31.52,"X":34.8,"Ls":6094},"runA":[[0.0,0.0],[1.0,4.01],[2.0,8.16],[3.0,12.33],[4.0,16.34],[5.0,19.75],[6.0,23.02],[7.0,26.25],[8.0,29.35],[9.0,32.25],[10.0,35.03],[11.0,34.69],[12.0,34.33],[13.0,34.0],[14.0,33.68],[15.0,33.4],[16.0,33.14],[17.0,32.89],[18.0,32.66],[19.0,32.44],[21.0,32.02],[24.0,31.48],[27.0,30.99],[30.0,30.52],[33.0,30.08],[36.0,29.66],[39.0,29.26],[42.0,28.87],[45.0,28.49],[48.0,28.11],[51.0,27.75],[54.0,27.39],[57.0,27.03],[60.0,26.68],[63.0,26.34],[66.0,26.01],[69.0,25.67],[72.0,25.34],[75.0,25.01],[78.0,24.69],[81.0,24.37],[84.0,24.05],[87.0,23.74],[90.0,23.43],[93.0,23.12],[96.0,22.82],[99.0,22.52],[102.0,22.23],[105.0,21.94],[108.0,21.65],[111.0,21.36],[114.0,21.08],[117.0,20.8],[120.0,20.53],[123.0,20.26],[126.0,19.99],[129.0,19.72],[132.0,19.46],[135.0,19.2],[138.0,18.94],[141.0,18.69],[144.0,18.44],[147.0,18.19],[150.0,17.94],[153.0,17.7],[156.0,17.46],[159.0,17.22],[162.0,16.98],[165.0,16.75],[168.0,16.52],[171.0,16.29],[174.0,16.07],[177.0,15.84]],"runB":[[0.0,0.0],[1.0,0.26],[2.0,0.53],[3.0,0.8],[4.0,1.07],[5.0,1.34],[6.0,1.62],[7.0,1.89],[8.0,2.16],[9.0,2.44],[10.0,2.72],[11.0,3.01],[12.0,3.31],[13.0,3.6],[14.0,3.89],[15.0,4.16],[16.0,4.42],[17.0,4.66],[18.0,4.89],[19.0,5.12],[21.0,5.6],[24.0,6.33],[27.0,7.05],[30.0,7.78],[33.0,8.5],[36.0,9.2],[39.0,9.9],[42.0,10.58],[45.0,11.24],[48.0,11.89],[51.0,12.51],[54.0,13.13],[57.0,13.73],[60.0,14.31],[63.0,14.21],[66.0,14.11],[69.0,14.01],[72.0,13.92],[75.0,13.83],[78.0,13.75],[81.0,13.66],[84.0,13.57],[87.0,13.49],[90.0,13.41],[93.0,13.33],[96.0,13.25],[99.0,13.17],[102.0,13.09],[105.0,13.02],[108.0,12.94],[111.0,12.87],[114.0,12.8],[117.0,12.73],[120.0,12.66],[123.0,12.59],[126.0,12.52],[129.0,12.46],[132.0,12.39],[135.0,12.33],[138.0,12.26],[141.0,12.2],[144.0,12.14],[147.0,12.08],[150.0,12.02],[153.0,11.96],[156.0,11.9],[159.0,11.84],[162.0,11.79],[165.0,11.73],[168.0,11.67],[171.0,11.62],[174.0,11.57],[177.0,11.51]],"line":[[0,150],[400,100.0],[400,550.0],[1400,425.0],[1400,225.0],[1800,174.9]],"dome":[[86.9,0.77],[98.0,0.968],[109.3,1.203],[120.7,1.48],[132.3,1.804],[143.9,2.18],[155.8,2.612],[167.7,3.107],[179.9,3.669],[192.2,4.304],[204.6,5.018],[217.3,5.817],[230.2,6.706],[243.3,7.691],[256.6,8.78],[270.2,9.977],[284.0,11.29],[298.1,12.724],[312.5,14.288],[327.3,15.989],[342.5,17.833],[358.1,19.828],[374.2,21.985],[390.9,24.311],[408.3,26.817],[426.7,29.514],[446.4,32.418],[468.2,35.545],[472.9,36.2],[475.8,36.59],[478.7,36.984],[481.7,37.381],[484.8,37.783],[488.0,38.188],[491.3,38.596],[494.8,39.009],[498.4,39.426],[502.2,39.847],[506.2,40.273],[510.7,40.702],[515.6,41.137],[521.4,41.576],[528.9,42.021],[545.5,42.473],[565.6,42.473],[583.9,42.021],[591.3,41.576],[596.4,41.137],[600.4,40.702],[603.6,40.273],[606.4,39.847],[608.8,39.426],[610.9,39.009],[612.8,38.596],[614.5,38.188],[616.0,37.783],[617.3,37.381],[618.6,36.984],[619.7,36.59],[620.8,36.2],[622.4,35.545],[627.6,32.418],[630.0,29.514],[630.5,26.817],[629.8,24.311],[628.2,21.985],[625.8,19.828],[622.9,17.833],[619.5,15.989],[615.7,14.288],[611.6,12.724],[607.2,11.29],[602.6,9.977],[597.8,8.78],[592.8,7.691],[587.6,6.706],[582.3,5.817],[576.9,5.018],[571.4,4.304],[565.8,3.669],[560.1,3.107],[554.3,2.612],[548.5,2.18],[542.6,1.804],[536.6,1.48],[530.7,1.203],[524.7,0.968],[518.7,0.77]],"acc0":[[0.05,0.02],[0.0703,0.028],[0.0905,0.037],[0.1108,0.046],[0.131,0.056],[0.1513,0.067],[0.171,0.079],[0.1882,0.091],[0.2032,0.103],[0.2162,0.115],[0.2271,0.127],[0.237,0.14],[0.2453,0.153],[0.2526,0.165],[0.2588,0.178],[0.2645,0.191],[0.2692,0.203],[0.2734,0.216],[0.277,0.228],[0.2806,0.241],[0.2837,0.254],[0.2863,0.266],[0.2889,0.279],[0.2915,0.294],[0.2936,0.307],[0.2957,0.321],[0.2978,0.337],[0.2993,0.349],[0.3009,0.363],[0.3024,0.377],[0.304,0.393],[0.3056,0.411],[0.3066,0.423],[0.3076,0.436],[0.3087,0.449],[0.3097,0.464],[0.3108,0.479],[0.3118,0.495],[0.3128,0.512],[0.3139,0.53],[0.3149,0.549],[0.3159,0.569],[0.317,0.59],[0.318,0.611],[0.3191,0.633],[0.3201,0.656],[0.3211,0.678],[0.3222,0.701],[0.3232,0.723],[0.3243,0.743],[0.3253,0.762],[0.3263,0.777],[0.3274,0.789],[0.3295,0.8],[0.3321,0.784],[0.3331,0.77],[0.3341,0.751],[0.3352,0.728],[0.3357,0.716],[0.3362,0.704],[0.3367,0.69],[0.3372,0.677],[0.3378,0.663],[0.3383,0.65],[0.3388,0.636],[0.3393,0.622],[0.3398,0.608],[0.3404,0.594],[0.3409,0.581],[0.3414,0.567],[0.3419,0.554],[0.3424,0.541],[0.343,0.529],[0.3435,0.516],[0.344,0.504],[0.345,0.481],[0.3461,0.458],[0.3471,0.437],[0.3482,0.418],[0.3492,0.399],[0.3502,0.381],[0.3513,0.365],[0.3523,0.349],[0.3533,0.334],[0.3544,0.32],[0.3554,0.307],[0.3565,0.295],[0.358,0.278],[0.3596,0.262],[0.3611,0.247],[0.3627,0.233],[0.3643,0.221],[0.3663,0.205],[0.3684,0.191],[0.3705,0.178],[0.3731,0.163],[0.3757,0.15],[0.3783,0.138],[0.3814,0.125],[0.385,0.111],[0.3887,0.099],[0.3928,0.087],[0.3975,0.074],[0.4027,0.062],[0.4089,0.049],[0.4157,0.037],[0.4235,0.024],[0.4323,0.012],[0.4422,0.0],[0.4536,0.012],[0.4661,0.024],[0.4801,0.037],[0.4957,0.049],[0.5123,0.061],[0.53,0.074],[0.5481,0.086],[0.5663,0.098],[0.5845,0.11],[0.6027,0.122],[0.6203,0.134],[0.6375,0.147],[0.6536,0.159],[0.6692,0.171],[0.6842,0.183],[0.6982,0.195],[0.7118,0.208],[0.7242,0.22],[0.7362,0.232],[0.7476,0.245],[0.758,0.257],[0.7679,0.269],[0.7772,0.281],[0.786,0.293],[0.7943,0.306],[0.8027,0.318],[0.8104,0.331],[0.8177,0.343],[0.8245,0.355],[0.8312,0.368],[0.8375,0.38],[0.8437,0.393],[0.8494,0.405],[0.8551,0.417],[0.8608,0.431],[0.866,0.443],[0.8712,0.456],[0.8759,0.468],[0.8806,0.48],[0.8852,0.493],[0.8899,0.507],[0.8941,0.519],[0.8982,0.531],[0.9024,0.544],[0.9065,0.557],[0.9107,0.57],[0.9149,0.584],[0.9185,0.596],[0.9221,0.608],[0.9258,0.62],[0.9294,0.633],[0.933,0.645],[0.9367,0.658],[0.9403,0.67],[0.9439,0.682],[0.9476,0.694],[0.9517,0.708],[0.9559,0.721],[0.96,0.733],[0.9647,0.747],[0.9694,0.759],[0.9746,0.771],[0.9808,0.783],[0.9902,0.795],[1.0,0.8],[1.0161,0.788],[1.0234,0.775],[1.0291,0.763],[1.0343,0.749],[1.039,0.736],[1.0432,0.724],[1.0473,0.711],[1.0515,0.697],[1.0551,0.685],[1.0587,0.673],[1.0624,0.661],[1.066,0.648],[1.0696,0.636],[1.0733,0.624],[1.0769,0.611],[1.0806,0.599],[1.0842,0.587],[1.0883,0.573],[1.0925,0.56],[1.0967,0.547],[1.1008,0.534],[1.105,0.522],[1.1091,0.509],[1.1138,0.496],[1.1185,0.483],[1.1231,0.471],[1.1278,0.458],[1.133,0.445],[1.1382,0.433],[1.1434,0.421],[1.1491,0.408],[1.1548,0.396],[1.1611,0.383],[1.1673,0.371],[1.174,0.358],[1.1808,0.346],[1.1881,0.333],[1.1959,0.321],[1.2037,0.309],[1.212,0.296],[1.2208,0.284],[1.2301,0.272],[1.24,0.259],[1.2504,0.247],[1.2613,0.235],[1.2733,0.223],[1.2857,0.21],[1.2987,0.198],[1.3127,0.186],[1.3273,0.174],[1.3429,0.161],[1.359,0.149],[1.3761,0.137],[1.3938,0.125],[1.4,0.12]],"acc1":[[0.05,0.02],[0.0703,0.029],[0.0905,0.04],[0.1108,0.052],[0.1274,0.064],[0.1414,0.076],[0.1528,0.088],[0.1627,0.101],[0.171,0.113],[0.1783,0.126],[0.1845,0.139],[0.1897,0.151],[0.1944,0.164],[0.1986,0.177],[0.2022,0.19],[0.2053,0.202],[0.2084,0.215],[0.211,0.228],[0.2136,0.242],[0.2157,0.254],[0.2178,0.268],[0.2199,0.282],[0.2219,0.299],[0.2235,0.312],[0.225,0.326],[0.2266,0.341],[0.2282,0.358],[0.2297,0.376],[0.2308,0.389],[0.2318,0.402],[0.2328,0.417],[0.2339,0.432],[0.2349,0.448],[0.236,0.465],[0.237,0.482],[0.238,0.501],[0.2391,0.521],[0.2401,0.542],[0.2412,0.563],[0.2422,0.585],[0.2432,0.609],[0.2443,0.632],[0.2453,0.656],[0.2463,0.68],[0.2474,0.703],[0.2484,0.725],[0.2495,0.746],[0.2505,0.764],[0.2515,0.779],[0.2531,0.794],[0.2547,0.8],[0.2573,0.786],[0.2583,0.773],[0.2593,0.757],[0.2604,0.738],[0.2614,0.716],[0.2624,0.694],[0.2635,0.671],[0.2645,0.647],[0.2656,0.623],[0.2666,0.6],[0.2676,0.578],[0.2687,0.556],[0.2697,0.535],[0.2708,0.515],[0.2718,0.496],[0.2728,0.478],[0.2739,0.46],[0.2749,0.444],[0.276,0.429],[0.277,0.414],[0.278,0.4],[0.2791,0.387],[0.2801,0.375],[0.2817,0.357],[0.2832,0.341],[0.2848,0.326],[0.2863,0.312],[0.2879,0.299],[0.29,0.284],[0.2921,0.269],[0.2941,0.256],[0.2962,0.244],[0.2988,0.23],[0.3014,0.218],[0.3045,0.204],[0.3076,0.192],[0.3113,0.18],[0.3154,0.167],[0.3201,0.154],[0.3253,0.141],[0.331,0.129],[0.3378,0.116],[0.3456,0.104],[0.3544,0.091],[0.3643,0.079],[0.3752,0.067],[0.3871,0.055],[0.4001,0.042],[0.4131,0.03],[0.4255,0.018],[0.4375,0.005],[0.4562,0.018],[0.4645,0.03],[0.4718,0.043],[0.478,0.056],[0.4832,0.069],[0.4879,0.082],[0.492,0.095],[0.4957,0.109],[0.4988,0.122],[0.5014,0.134],[0.504,0.148],[0.5061,0.161],[0.5081,0.174],[0.5102,0.19],[0.5118,0.203],[0.5133,0.217],[0.5149,0.232],[0.5164,0.249],[0.5175,0.261],[0.5185,0.275],[0.5196,0.289],[0.5206,0.304],[0.5216,0.32],[0.5227,0.338],[0.5237,0.357],[0.5248,0.378],[0.5258,0.4],[0.5268,0.424],[0.5274,0.437],[0.5279,0.45],[0.5284,0.464],[0.5289,0.478],[0.5294,0.493],[0.53,0.508],[0.5305,0.524],[0.531,0.54],[0.5315,0.557],[0.532,0.574],[0.5326,0.591],[0.5331,0.609],[0.5336,0.626],[0.5341,0.644],[0.5346,0.662],[0.5351,0.679],[0.5357,0.696],[0.5362,0.713],[0.5367,0.729],[0.5372,0.743],[0.5377,0.757],[0.5388,0.779],[0.5398,0.794],[0.5409,0.8],[0.5429,0.787],[0.544,0.77],[0.545,0.747],[0.5455,0.734],[0.5461,0.721],[0.5466,0.707],[0.5471,0.693],[0.5476,0.678],[0.5481,0.664],[0.5487,0.649],[0.5492,0.635],[0.5497,0.621],[0.5502,0.607],[0.5507,0.593],[0.5513,0.58],[0.5518,0.567],[0.5523,0.554],[0.5528,0.542],[0.5538,0.519],[0.5549,0.497],[0.5559,0.477],[0.557,0.458],[0.558,0.44],[0.559,0.424],[0.5601,0.409],[0.5611,0.395],[0.5622,0.381],[0.5632,0.369],[0.5648,0.352],[0.5663,0.337],[0.5679,0.322],[0.5694,0.31],[0.5715,0.294],[0.5736,0.28],[0.5757,0.268],[0.5783,0.254],[0.5809,0.241],[0.584,0.228],[0.5876,0.215],[0.5918,0.202],[0.5964,0.189],[0.6022,0.176],[0.6089,0.163],[0.6167,0.151],[0.6266,0.139],[0.6385,0.127],[0.6541,0.114],[0.6744,0.102],[0.6946,0.093],[0.7149,0.086],[0.7351,0.079],[0.7554,0.074],[0.7756,0.07],[0.7959,0.066],[0.8162,0.063],[0.8364,0.06],[0.8567,0.057],[0.8769,0.055],[0.8972,0.053],[0.9174,0.051],[0.9377,0.049],[0.958,0.047],[0.9782,0.046],[0.9985,0.044],[1.0187,0.043],[1.039,0.041],[1.0593,0.04],[1.0795,0.039],[1.0998,0.038],[1.12,0.037],[1.1403,0.036],[1.1605,0.035],[1.1808,0.034],[1.2011,0.033],[1.2213,0.032],[1.2416,0.031],[1.2618,0.031],[1.2821,0.03],[1.3023,0.029],[1.3226,0.028],[1.3429,0.027],[1.3631,0.027],[1.3834,0.026],[1.4,0.025]],"leak":[[2,0.01169],[4,0.02797],[6,0.02797],[8,0.01169],[10,0.0],[12,0.01169],[14,0.02797],[16,0.02797],[18,0.01169],[20,0.0],[22,0.01169],[24,0.02797],[26,0.02797],[28,0.01169],[30,0.0],[32,0.01169],[34,0.02797],[36,0.02797],[38,0.01169],[40,0.0],[42,0.01169],[44,0.02797],[46,0.02797],[48,0.01169],[50,0.0]],"fan":{"o":[706.4,20],"S":[[706.4,20.0],[702.2,18.538],[698.0,17.184],[693.8,15.928],[689.7,14.764],[685.5,13.685],[681.3,12.685],[677.1,11.758],[672.9,10.899],[668.7,10.102],[664.6,9.364],[660.4,8.68],[656.3,8.046],[652.1,7.458],[648.0,6.913],[643.9,6.407],[639.8,5.939],[635.8,5.505],[631.7,5.103],[627.7,4.73],[623.7,4.384],[619.8,4.064],[615.8,3.767],[611.9,3.492],[608.0,3.237],[604.1,3.0]],"T":[[706.4,20.0],[710.4,18.538],[713.9,17.184],[717.1,15.928],[720.0,14.764],[722.5,13.685],[724.9,12.685],[727.0,11.758],[728.9,10.899],[730.7,10.102],[732.3,9.364],[733.7,8.68],[735.1,8.046],[736.3,7.458],[737.4,6.913],[738.4,6.407],[739.4,5.939],[740.3,5.505],[741.1,5.103],[741.8,4.73],[742.5,4.384],[743.1,4.064],[743.7,3.767],[744.2,3.492],[744.7,3.237],[745.2,3.0]],"H":[[706.4,20],[706.4,3]],"P":[[706.4,20],[306.8,20]]},"fanT":{"S":13.1,"H":70.1}};
+const $$=(q,r=document)=>[...r.querySelectorAll(q)], $=(q,r=document)=>r.querySelector(q);
+const C={ink:'#1b3149',mute:'#54687c',gas:'#3b6ea5',air:'#d8be86',alarm:'#b83427',field:'#f6f9fc',grid:'#dbe5ee',line:'#bccbd8'};
+
+/* ---------- the pipe ---------- */
+const GAS=[59,110,165],PALE=[226,229,222],AIR=[216,190,134];
+const mix=(a,b,k)=>'rgb('+a.map((v,i)=>Math.round(v+(b[i]-v)*k)).join()+')';
+function erfc(x){const z=Math.abs(x),t=1/(1+z/2);const r=t*Math.exp(-z*z-1.26551223+t*(1.00002368+t*(.37409196+t*(.09678418+t*(-.18628806+t*(.27886807+t*(-1.13520398+t*(1.48851587+t*(-.82215223+t*.17087277)))))))));return x>=0?r:2-r}
+const tone=c=>{const k=Math.min(1,c/.5);return k<.35?mix(AIR,PALE,k/.35):mix(PALE,GAS,(k-.35)/.65)};
+// methane fraction: x in multiples of sigma from the 50% point; 15% at 1.466, 5% at 2.326
+const E15=1.4658,E5=2.3262,X0=-2.8,X1=4,conc=x=>.5*erfc(x/2);
+const still=matchMedia('(prefers-reduced-motion:reduce)');
+const cv=$('#run'),cx=cv.getContext('2d'),spine=$('#spine'),gasEl=$('.gas',spine),mixEl=$('.mix',spine),hat=$('.hatch',spine);
+const shadeAt=u=>{const w=.42*Math.exp(-Math.pow((u+.46)/.24,2)),d=.34*Math.pow(Math.max(0,(u+.05)/1.05),1.7)+.16*Math.pow(Math.max(0,(-u-.6)/.4),2);return[w,d]};
+let G={},over=null,front=0,goal=0,raf=0,last=0,introT=0,hatchPat=null;
+const SHADE=[];for(let i=0;i<=24;i++){const[w,d]=shadeAt(-1+i/12),a=w+d*(1-w),k=d/(w+d+1e-6);SHADE.push([i/24,`rgba(${[255-228*k,255-206*k,255-182*k].map(Math.round)},${a.toFixed(3)})`])}
+{const st=SHADE.map(([o,c])=>`${c} ${(o*100).toFixed(1)}%`);
+ $('.shade',spine).style.background=`linear-gradient(90deg,${st})`;
+ const v=`linear-gradient(180deg,${st})`;const css=document.createElement('style');css.textContent=`.tee::after{background:${v}}`;document.head.append(css);
+ const gs=[];for(let i=0;i<=28;i++){const x=X0+(X1-X0)*i/28;gs.push(`${tone(conc(x))} ${(i/28*100).toFixed(1)}%`)}
+ mixEl.style.background=`linear-gradient(180deg,${gs})`;
+ hat.style.top=(E15-X0)/(X1-X0)*100+'%';hat.style.height=(E5-E15)/(X1-X0)*100+'%'}
+
+function measure(){
+ const cs=getComputedStyle(document.documentElement),W=document.documentElement.clientWidth,sr=spine.getBoundingClientRect();
+ const D=sr.width,wall=parseFloat(cs.getPropertyValue('--wall')),xs=sr.left+D/2,small=W<=720;
+ const Rc=Math.round(D*(small?1.9:1.45)),lab=small?56:84,yc=lab+D/2,note=$('.run .note'),nt=yc+D/2+(small?14:26),H=Math.ceil(Math.max(yc+Rc,nt+note.offsetHeight+(small?4:2))),dpr=Math.min(2,devicePixelRatio||1);
+ const Lh=W-(xs+Rc),La=Math.PI*Rc/2,Lt=H-(yc+Rc),V=spine.offsetHeight;
+ G={W,H,D,Di:D-2*wall,wall,xs,Rc,yc,Lh,La,Lt,Lhero:Lh+La+Lt,V,S:Lh+La+Lt+V,small,dpr,kmax:small?66:140,mainTop:$('#main').getBoundingClientRect().top+scrollY};
+ note.style.top=nt+'px';cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);cv.style.height=H+'px';
+ over=document.createElement('canvas');over.width=cv.width;over.height=cv.height;const o=over.getContext('2d');o.scale(dpr,dpr);
+ const ex=xs+Rc,ey=yc+Rc,ri=Rc-G.Di/2,ro=Rc+G.Di/2,put=(g,f)=>{for(const[k,c]of SHADE)g.addColorStop(f?1-k:k,c);o.fillStyle=g};
+ put(o.createLinearGradient(0,yc-G.Di/2,0,yc+G.Di/2));o.fillRect(ex,yc-G.Di/2,W-ex,G.Di);
+ put(o.createLinearGradient(xs-G.Di/2,0,xs+G.Di/2,0));o.fillRect(xs-G.Di/2,ey,G.Di,H-ey);
+ put(o.createRadialGradient(ex,ey,ri,ex,ey,ro),1);o.beginPath();o.arc(ex,ey,ro,-Math.PI/2,Math.PI,true);o.arc(ex,ey,ri,Math.PI,-Math.PI/2);o.closePath();o.fill();
+ o.strokeStyle=C.ink;o.lineWidth=wall;for(const q of[-1,1]){path(o,q*(D-wall)/2);o.stroke()}
+ o.lineWidth=small?1:1.5;o.globalAlpha=.55;o.beginPath();o.moveTo(xs+Rc,yc-G.Di/2);o.lineTo(xs+Rc,yc+G.Di/2);o.moveTo(xs-G.Di/2,yc+Rc);o.lineTo(xs+G.Di/2,yc+Rc);o.stroke();o.globalAlpha=1;
+ const p=document.createElement('canvas'),z=Math.round((small?6:9)*dpr);p.width=p.height=z;const pc=p.getContext('2d');pc.fillStyle='#d98b80';pc.fillRect(0,0,z,z);pc.strokeStyle='#b83427';pc.lineWidth=z*.3;pc.beginPath();for(const k of[-1,0,1]){pc.moveTo(k*z-z*.2,z*1.2);pc.lineTo(k*z+z*1.2,-z*.2)}pc.stroke();
+ hatchPat=cx.createPattern(p,'repeat');hatchPat.setTransform&&hatchPat.setTransform(new DOMMatrix().scale(1/dpr));
+ G.tees=$$('section').map(s=>{const t=$('.tee',s),r=t.getBoundingClientRect();return[t,r.top+scrollY-G.mainTop+r.height/2]});
+}
+// centre line from the right edge, round the elbow and down. off: offset, negative is the outside of the bend
+function path(c,off){const{W,H,xs,Rc,yc}=G,r=Rc-off;c.beginPath();c.moveTo(W+2,yc+off);c.lineTo(xs+Rc,yc+off);c.arc(xs+Rc,yc+Rc,r,-Math.PI/2,Math.PI,true);c.lineTo(xs+off,H)}
+function at(s,off){const{W,Lh,La,xs,Rc,yc}=G;if(s<=Lh)return[W-s,yc+off];if(s<=Lh+La){const a=-Math.PI/2-(s-Lh)/Rc,r=Rc-off;return[xs+Rc+r*Math.cos(a),yc+Rc+r*Math.sin(a)]}return[xs+off,yc+Rc+(s-Lh-La)]}
+const sig=()=>G.kmax*Math.sqrt(Math.max(front,1)/G.S);
+function strip(a,b,fill){const h=G.Di/2+.5,n=Math.max(1,Math.ceil((b-a)/6));cx.beginPath();for(let i=0;i<=n;i++){const p=at(a+(b-a)*i/n,-h);i?cx.lineTo(...p):cx.moveTo(...p)}for(let i=n;i>=0;i--)cx.lineTo(...at(a+(b-a)*i/n,h));cx.closePath();cx.fillStyle=fill;cx.fill()}
+function draw(){
+ const s=sig(),mid=front-s*(E15+E5)/2,a=mid+E15*s,b=mid+E5*s;   // front = centre of the flammable zone
+ if(scrollY<G.mainTop){
+  cx.setTransform(G.dpr,0,0,G.dpr,0,0);cx.clearRect(0,0,G.W,G.H);
+  const q0=mid+X0*s,q1=mid+X1*s,L=G.Lhero;
+  if(q0>0)strip(-2,Math.min(q0+1,L),mix(GAS,GAS,0));
+  for(let q=Math.max(q0,-2);q<Math.min(q1,L);q+=3)strip(q,Math.min(q+3.6,L),tone(conc((q+1.5-mid)/s)));
+  if(q1<L)strip(Math.max(q1,-2),L,mix(AIR,AIR,0));
+  if(a<L)strip(Math.max(a,-2),Math.min(b,L),hatchPat);
+  cx.setTransform(1,0,0,1,0,0);cx.drawImage(over,0,0);cx.setTransform(G.dpr,0,0,G.dpr,0,0);label(a,b);
+ }
+ const y=mid-G.Lhero,h=(X1-X0)*s;
+ gasEl.style.transform=`translateY(${(Math.min(y+X0*s+1,G.V)-G.V).toFixed(1)}px)`;
+ mixEl.style.height=h.toFixed(1)+'px';mixEl.style.transform=`translateY(${Math.min(y+X0*s,G.V+10).toFixed(1)}px)`;
+ for(const[t,ty]of G.tees)t.classList.toggle('on',y+X0*.4*s>ty);
+}
+function label(a,b){
+ const{W,yc,D,Lh,small,xs}=G,fade=Math.max(0,Math.min(1,(Lh-b)/60));if(!fade)return;
+ const x1=W-b,x2=W-a,y=yc-D/2-(small?12:18),km=5*Math.max(0,front)/G.S,len=31.516*Math.sqrt(km/5);
+ cx.globalAlpha=fade;cx.strokeStyle=cx.fillStyle=C.alarm;cx.lineWidth=small?1.5:2;
+ cx.beginPath();cx.moveTo(x1,y-7);cx.lineTo(x1,yc-D/2);cx.moveTo(x2,y-7);cx.lineTo(x2,yc-D/2);cx.moveTo(x1,y);cx.lineTo(x2,y);cx.stroke();
+ const k=Math.min(9,(x2-x1)/2.6);for(const[p,d]of[[x1,1],[x2,-1]]){cx.beginPath();cx.moveTo(p,y);cx.lineTo(p+d*k,y-4);cx.lineTo(p+d*k,y+4);cx.fill()}
+ cx.font=`600 ${small?16:21}px "Fira Sans",sans-serif`;const t1=`Flammable zone ${len.toFixed(1)} m`,w=cx.measureText(t1).width;
+ let x=x1;if(x+w+260>W-12&&!small)x=Math.max(12,W-12-w-260);if(small&&x+w>W-16)x=W-16-w;
+ cx.fillText(t1,x,y-(small?13:17));
+ cx.fillStyle=C.mute;cx.font=`400 ${small?15:18}px "Fira Sans",sans-serif`;if(!small)cx.fillText(`after ${Math.round(km*1000).toLocaleString('en-US')} m`,x+w+10,y-17);
+ cx.globalAlpha=1;
+ cx.font=`600 ${small?14:20}px "Fira Sans",sans-serif`;cx.textBaseline='middle';const s=sig();
+ if(front-s*3.6>(small?50:90)){cx.fillStyle='#fff';cx.textAlign='right';cx.fillText('Gas',W-(small?14:36),yc+1)}
+ if(W-b-1.6*s>xs+G.Rc+(small?40:80)){cx.fillStyle=C.ink;cx.textAlign='left';cx.fillText('Air',xs+G.Rc+(small?8:24),yc+1)}
+ cx.textBaseline='alphabetic';cx.textAlign='left';
+}
+function target(){
+ const vh=innerHeight,max=Math.max(1,document.documentElement.scrollHeight-vh),y=Math.min(scrollY,max),start=G.Lh*.52;
+ if(still.matches)return start;
+ const s1=Math.max(140,G.mainTop+30-vh*.5),s2=Math.max(s1+1,max-vh*.35),f=v=>G.Lhero+v+vh*.5-G.mainTop,end=G.S+4.2*G.kmax;
+ const pts=[[0,start],[s1,Math.max(start,f(s1))],[s2,f(s2)],[max,end]];
+ for(let i=1;i<4;i++)if(y<=pts[i][0]){const[p,q]=pts[i-1],[r,t]=pts[i];return q+(t-q)*(y-p)/Math.max(1,r-p)}
+ return end;
+}
+function tick(now){
+ const dt=Math.min(50,now-last);last=now;goal=target();
+ const intro=introT&&scrollY<4?Math.min(1,(now-introT)/3200):1;
+ if(intro<1){const e=1-Math.pow(1-intro,2.2);front=Math.max(1,goal*e)}else front+=(goal-front)*(1-Math.exp(-dt/110));
+ if(intro>=1&&Math.abs(goal-front)<.4)front=goal;
+ draw();raf=(intro<1||front!==goal)?requestAnimationFrame(tick):0;
+}
+function wake(){if(!raf){last=performance.now();raf=requestAnimationFrame(tick)}}
+function layout(){figures();measure();if(!introT||still.matches)front=target();draw();wake()}
+
+/* ---------- figures ---------- */
+const f1=n=>+n.toFixed(1);
+const txt=(x,y,s,o='')=>`<text x="${f1(x)}" y="${f1(y)}" ${o}>${s}</text>`;
+const line=(p,X,Y)=>p.map((q,i)=>(i?'L':'M')+f1(X(q[0]))+' '+f1(Y(q[1]))).join('');
+const halo=`paint-order="stroke" stroke="${C.field}" stroke-width="5" stroke-linejoin="round"`;
+const B='font-weight="600"';
+let uid=0;
+function frame(el,H,m,xr,yr,xt,yt,opt={}){
+ const W=Math.max(260,el.clientWidth),n=W<520,l=m[3],r=W-m[1],t=m[0],b=H-m[2],ly=opt.log?Math.log:v=>v;
+ const X=v=>l+(v-xr[0])/(xr[1]-xr[0])*(r-l),Y=v=>b-(ly(v)-ly(yr[0]))/(ly(yr[1])-ly(yr[0]))*(b-t);
+ let g=`<rect x="${l}" y="${t}" width="${f1(r-l)}" height="${f1(b-t)}" fill="${C.field}"/>`,ax='';
+ for(const v of xt)g+=`<path d="M${f1(X(v))} ${t}V${b}" stroke="${C.grid}"/>`,ax+=txt(X(v),b+20,(opt.fx||String)(v),`text-anchor="middle" fill="${C.mute}" font-size="14"`);
+ for(const v of yt)g+=`<path d="M${l} ${f1(Y(v))}H${f1(r)}" stroke="${C.grid}"/>`,ax+=txt(l-8,Y(v)+5,(opt.fy||String)(v),`text-anchor="end" fill="${C.mute}" font-size="14"`);
+ ax+=`<path d="M${l} ${b}H${f1(r)}" stroke="${C.ink}" stroke-width="1.5"/>`;
+ if(opt.xl)ax+=txt(r,b+42,opt.xl,`text-anchor="end" fill="${C.mute}" font-size="15"`);
+ if(opt.yl)ax+=txt(opt.ylx??0,t-14,opt.yl,`fill="${C.mute}" font-size="15"`);
+ el.setAttribute('viewBox',`0 0 ${W} ${H}`);el.style.height=H+'px';el.setAttribute('aria-hidden','true');
+ return{W,H,n,l,r,t,b,X,Y,g,ax,id:'k'+(++uid)};
+}
+const hatchDef=(id,o=1)=>`<pattern id="${id}" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="2.2" height="8" fill="${C.alarm}" fill-opacity="${o}"/></pattern>`;
+const arrow=(x,y,a,c,s=11)=>`<path d="M0 0L${-s} ${-s*.42}V${s*.42}z" fill="${c}" transform="translate(${f1(x)} ${f1(y)}) rotate(${f1(a)})"/>`;
+const FIG={
+ limit(el){
+  const nar=el.clientWidth<520,q=frame(el,nar?330:440,[36,nar?4:8,50,36],[6,48],[0,12],nar?[6,12,24,36,48]:[6,12,18,24,30,36,42,48],[0,2,4,6,8,10,12],{fx:v=>v+'″',xl:'Pipe size',yl:'Segment length, km'}),{X,Y,l,r,t,b,id}=q,p=DATA.purge,d=line(p,X,Y);
+  let g=`<defs>${hatchDef(id,.2)}</defs>`+q.g;
+  g+=`<path d="${d}L${r} ${t}H${l}z" fill="${C.alarm}" fill-opacity=".05"/><path d="${d}L${r} ${t}H${l}z" fill="url(#${id})"/><path d="${d}L${r} ${b}H${l}z" fill="${C.gas}" fill-opacity=".2"/>`;
+  g+=`<path d="${d}" fill="none" stroke="${C.ink}" stroke-width="3.5"/>`;
+  const fs=nar?18:26;
+  g+=txt(X(nar?8:9),Y(nar?10.2:9.7),'Nitrogen slug needed',`${B} paint-order="stroke" stroke="#f7eeee" stroke-width="7" stroke-linejoin="round" fill="${C.alarm}" font-size="${fs}"`);
+  g+=txt(X(nar?26:33),Y(nar?1.6:2.6),'Direct purge',`${B} fill="${C.ink}" font-size="${fs}"`);
+  const x=X(24),y=Y(5),y2=Y(DATA.front.Ls/1000);
+  g+=`<path d="M${f1(x)} ${b}V${f1(y2)}" stroke="${C.ink}" stroke-dasharray="3 4"/><circle cx="${f1(x)}" cy="${f1(y2)}" r="5" fill="${C.ink}"/><circle cx="${f1(x)}" cy="${f1(y)}" r="7" fill="${C.gas}" stroke="${C.field}" stroke-width="2.5"/>`;
+  g+=txt(x-10,y2-14,nar?'Limit 6.1 km':'Limit for 24-inch pipe, 6.1 km',`text-anchor="end" ${halo} fill="${C.ink}" font-size="${nar?14.5:17}"`);
+  g+=txt(x+15,y+(nar?14:12),nar?'5 km line':'A 5 km line is within the limit',`fill="${C.ink}" font-size="${nar?14.5:17}"`);
+  el.innerHTML=g+q.ax;
+ },
+ runs(el){
+  const nar=el.clientWidth<520,q=frame(el,nar?310:370,[36,nar?4:8,50,34],[0,180],[0,40],[0,30,60,90,120,150,180],[0,10,20,30,40],{fx:v=>v+'',xl:'Time, s',yl:'Gas velocity, m/s'}),{X,Y,l,r,t,b,id}=q,A=DATA.runA,b2=DATA.runB;
+  const hi=A.filter(p=>p[1]>=20);
+  let g=`<defs>${hatchDef(id,.75)}</defs>`+q.g;
+  g+=`<path d="M${f1(X(hi[0][0]))} ${f1(Y(20))}${line(hi,X,Y).replace('M','L')}L${f1(X(hi[hi.length-1][0]))} ${f1(Y(20))}z" fill="url(#${id})"/>`;
+  g+=`<path d="M${l} ${f1(Y(20))}H${f1(r)}" stroke="${C.alarm}" stroke-width="2" stroke-dasharray="7 5"/>`;
+  g+=`<path d="${line(A,X,Y)}" fill="none" stroke="${C.ink}" stroke-width="3"/><path d="${line(b2,X,Y)}" fill="none" stroke="${C.gas}" stroke-width="3"/>`;
+  const fs=nar?14.5:17;
+  g+=txt(X(nar?34:32),Y(nar?35.5:33.5),nar?'Sectioning valve, 35 m/s peak':'Sectioning valve, 35 m/s peak',`${B} ${halo} fill="${C.ink}" font-size="${fs}"`);
+  g+=txt(X(178),Y(20)-9,'20 m/s limit',`text-anchor="end" ${halo} fill="${C.alarm}" font-size="${fs}"`);
+  g+=txt(X(nar?58:70),Y(nar?8.4:9),'DN80 bypass, 14 m/s peak',`${B} ${halo} fill="${C.gas}" font-size="${fs}"`);
+  el.innerHTML=g+q.ax;
+ },
+ fan(el){
+  const nar=el.clientWidth<520,q=frame(el,nar?360:470,[36,nar?4:10,50,34],[100,900],[1,60],[100,200,300,400,500,600,700,800,900],[1,2,5,10,20,50],{log:1,xl:'Enthalpy, kJ/kg',yl:'Pressure, bar (log scale)',fx:v=>nar&&v%200!==100?'':v}),{X,Y,l,r,t,b,id}=q,F=DATA.fan;
+  const dm=DATA.dome.filter(p=>p[1]>=1),dd=line(dm,X,Y);
+  let g=`<defs><linearGradient id="${id}"><stop offset="0" stop-color="${C.gas}" stop-opacity=".42"/><stop offset="1" stop-color="${C.gas}" stop-opacity=".06"/></linearGradient></defs>`+q.g;
+  g+=`<path d="${dd}L${f1(X(dm[dm.length-1][0]))} ${b}H${f1(X(dm[0][0]))}z" fill="url(#${id})"/><path d="${dd}" fill="none" stroke="${C.gas}" stroke-width="2.5"/>`;
+  const seg=(p,o='')=>`<path d="${line(p,X,Y)}" fill="none" stroke="${C.ink}" stroke-width="3" ${o}/>`,tip=(p,sz)=>{const a=p[p.length-2],c=p[p.length-1];return arrow(X(c[0]),Y(c[1])+0,Math.atan2(Y(c[1])-Y(a[1]),X(c[0])-X(a[0]))*180/Math.PI,C.ink,13)};
+  for(const k of['S','H','T','P'])g+=seg(F[k])+tip(F[k]);
+  g+=`<circle cx="${f1(X(F.o[0]))}" cy="${f1(Y(20))}" r="7.5" fill="${C.alarm}" stroke="${C.field}" stroke-width="2.5"/>`;
+  const fs=nar?14:17,e=k=>F[k][F[k].length-1],lb=(x,y,a,b2,an)=>txt(x,y,a,`${B} text-anchor="${an}" ${halo} fill="${C.ink}" font-size="${fs}"`)+txt(x,y+fs+3,b2,`text-anchor="${an}" ${halo} fill="${C.mute}" font-size="${fs-1}"`);
+  const yy=Y(3)+(nar?20:24);
+  g+=lb(X(e('S')[0])-(nar?11:2),nar?Y(3)-10:yy,'Same S','13 °C',nar?'end':'middle')+lb(X(e('H')[0]),yy,'Same H','70 °C','middle')+lb(X(e('T')[0])+(nar?14:14),Y(3)-(nar?22:8),'Same T','90 °C','start');
+  g+=nar?txt(X(385),Y(20)+19,'Same P, 40 °C',`${B} fill="${C.ink}" font-size="${fs}"`):txt(X(e('P')[0])-10,Y(20)+6,'Same P, 40 °C',`${B} text-anchor="end" fill="${C.ink}" font-size="${fs}"`);
+  g+=txt(X(F.o[0])-(nar?26:30),Y(20)-16,nar?'90 °C, 20 bar':'Start, 90 °C, 20 bar',`${B} ${halo} fill="${C.alarm}" font-size="${fs}"`);
+  g+=txt(X(nar?265:350),Y(nar?7:4.6),nar?'Liquid + vapour':'Liquid and vapour',`fill="${C.ink}" font-size="${fs}"`)+txt(X(130),Y(34),'Liquid',`fill="${C.mute}" font-size="${fs}"`);
+  el.innerHTML=g+q.ax;
+ },
+ line(el){
+  const nar=el.clientWidth<520,top=nar?104:138,q=frame(el,nar?390:480,[top,nar?6:10,50,40],[0,1800],[0,600],nar?[0,400,1400]:[0,400,800,1400,1800],[0,200,400,600],{fx:v=>v.toLocaleString('en-US'),xl:'Distance, m'}),{X,Y,l,r,t,b,id}=q,P=DATA.line,d=line(P,X,Y);
+  const s=nar?.72:1,y=nar?48:62,xp=X(400),xv=X(1400),pw=7*s;
+  let g=`<defs><linearGradient id="${id}" x2="0" y2="1"><stop offset="0" stop-color="${C.gas}" stop-opacity=".5"/><stop offset="1" stop-color="${C.gas}" stop-opacity=".1"/></linearGradient></defs>`+q.g;
+  g+=`<path d="${d}V${b}H${l}z" fill="url(#${id})"/><path d="${d}" fill="none" stroke="${C.ink}" stroke-width="3.5" stroke-linejoin="round"/>`;
+  g+=`<path d="M${f1(xp)} ${y+30*s}V${f1(Y(550))}M${f1(xv)} ${y+20*s}V${f1(Y(425))}" stroke="${C.ink}" stroke-dasharray="3 4"/>`;
+  g+=`<path d="M${l} ${y}H${f1(r)}" stroke="${C.ink}" stroke-width="${pw+4}"/><path d="M${l} ${y}H${f1(r)}" stroke="${C.gas}" stroke-width="${pw}"/>`;
+  const box=(x,w)=>`<rect x="${f1(x)}" y="${y-30*s}" width="${w}" height="${44*s}" fill="${C.field}" stroke="${C.ink}" stroke-width="2.5"/><rect x="${f1(x)+1.25}" y="${y-13*s}" width="${w-2.5}" height="${26*s}" fill="${C.gas}"/>`;
+  g+=box(l,40*s)+box(r-40*s,40*s);
+  g+=`<circle cx="${f1(xp)}" cy="${y}" r="${23*s}" fill="${C.field}" stroke="${C.ink}" stroke-width="2.5"/><path d="M${f1(xp-10*s)} ${y-19*s}L${f1(xp+22*s)} ${y}L${f1(xp-10*s)} ${y+19*s}" fill="none" stroke="${C.ink}" stroke-width="2.5" stroke-linejoin="round"/>`;
+  g+=`<path d="M${f1(xv-24*s)} ${y-14*s}V${y+14*s}L${f1(xv+24*s)} ${y-14*s}V${y+14*s}z" fill="${C.field}" stroke="${C.ink}" stroke-width="2.5" stroke-linejoin="round"/><path d="M${f1(xv)} ${y}V${y-26*s}" stroke="${C.ink}" stroke-width="2.5"/><path d="M${f1(xv-14*s)} ${y-26*s}a${14*s} ${12*s} 0 0 1 ${28*s} 0z" fill="${C.field}" stroke="${C.ink}" stroke-width="2.5"/>`;
+  const fs=nar?14:17,T=(x,yy,a,o)=>txt(x,yy,a,`${o} ${halo} fill="${C.ink}" font-size="${fs}"`);
+  g+=T(xp+(nar?10:14),Y(550)-10,nar?'Pump, +450 kPa':'Pump adds 450 kPa',B);
+  g+=txt(xv-(nar?10:16),Y(300),nar?'Valve, −200 kPa':'Control valve takes 200 kPa',`${B} text-anchor="end" fill="${C.ink}" font-size="${fs}"`);
+  g+=T(l+10,Y(150)-14,nar?'150':'150 kPa(g)','')+T(r-8,Y(175)-(nar?14:26),nar?'175':'175 kPa(g)','text-anchor="end"');
+  g+=txt(0,t-12,'Pressure, kPa(g)',`fill="${C.mute}" font-size="15" stroke="#e8eff5" stroke-width="5" paint-order="stroke"`);
+  el.innerHTML=g+q.ax;
+ },
+ acc(el){
+  const nar=el.clientWidth<420,q=frame(el,nar?310:350,[36,6,50,32],[0,1.4],[0,.9],[0,.2,.4,.6,.8,1,1.2,1.4],[0,.2,.4,.6,.8],{fx:v=>nar&&Math.round(v*10)%4?'':(+v.toFixed(1)),xl:'Forcing frequency, Hz',yl:'Head swing, h<tspan font-size="11" dy="4">r</tspan>',fy:v=>v?v.toFixed(1):'0'}),{X,Y,b,t}=q;
+  let g=q.g+`<path d="${line(DATA.acc1,X,Y)}V${b}H${f1(X(DATA.acc1[0][0]))}z" fill="${C.gas}" fill-opacity=".2"/>`;
+  g+=`<path d="M${f1(X(1))} ${f1(Y(.8))}V${b}" stroke="${C.ink}" stroke-dasharray="3 4"/>`;
+  g+=`<path d="${line(DATA.acc0,X,Y)}" fill="none" stroke="${C.ink}" stroke-width="2.2"/><path d="${line(DATA.acc1,X,Y)}" fill="none" stroke="${C.gas}" stroke-width="3"/>`;
+  g+=`<circle cx="${f1(X(1))}" cy="${f1(Y(.8))}" r="6" fill="${C.ink}" stroke="${C.field}" stroke-width="2"/><circle cx="${f1(X(1))}" cy="${f1(Y(.044))}" r="6" fill="${C.gas}" stroke="${C.field}" stroke-width="2"/>`;
+  g+=txt(X(1)-(nar?8:11),Y(.8)-10,'No accumulator',`${B} text-anchor="${nar?'middle':'middle'}" ${halo} fill="${C.ink}" font-size="15.5"`);
+  g+=nar?txt(q.r,t-14,'With accumulator',`${B} text-anchor="end" fill="${C.gas}" font-size="15"`):txt(X(.565),Y(.74),'With',`${B} ${halo} fill="${C.gas}" font-size="15.5"`)+txt(X(.565),Y(.74)+18,'accumulator',`${B} ${halo} fill="${C.gas}" font-size="15.5"`);
+  el.innerHTML=g+q.ax;
+ },
+ leak(el){
+  const nar=el.clientWidth<420,q=frame(el,nar?310:350,[112,6,50,32],[0,42],[0,.034],[0,10,20,30,40],[0,.01,.02,.03],{fy:v=>v?v.toFixed(2):'0',xl:'Harmonic of the pipe'}),{X,Y,l,r,t,b}=q,p=DATA.leak.filter(v=>v[0]<=40);
+  let g=q.g;
+  g+=`<path d="${line(p,X,Y)}" fill="none" stroke="${C.gas}" stroke-width="1.5" stroke-opacity=".55"/>`;
+  for(const[x,y]of p)g+=`<path d="M${f1(X(x))} ${b}V${f1(Y(y))}" stroke="${C.gas}" stroke-width="3"/><circle cx="${f1(X(x))}" cy="${f1(Y(y))}" r="4.5" fill="${C.gas}"/>`;
+  const a=X(10),c=X(20),yd=Y(.0312);
+  g+=`<path d="M${f1(a)} ${b}V${f1(yd-6)}M${f1(c)} ${b}V${f1(yd-6)}" stroke="${C.ink}" stroke-width="1"/><path d="M${f1(a)} ${f1(yd)}H${f1(c)}" stroke="${C.ink}" stroke-width="2"/>`+arrow(a,yd,180,C.ink,9)+arrow(c,yd,0,C.ink,9);
+  g+=txt(c+9,yd+5,'Repeats every 10',`${B} ${halo} fill="${C.ink}" font-size="15.5"`);
+  const y=48,xl=l+(r-l)*.2;
+  g+=`<path d="M${l} ${y}H${r}" stroke="${C.ink}" stroke-width="15"/><path d="M${l} ${y}H${r}" stroke="${C.gas}" stroke-width="9"/><path d="M${f1(xl)} ${y+4}V${y+9}" stroke="${C.gas}" stroke-width="5"/><path d="M${f1(xl-5)} ${y+12}l-7 12M${f1(xl)} ${y+12}v14M${f1(xl+5)} ${y+12}l7 12" stroke="${C.gas}" stroke-width="2.5" stroke-linecap="round"/>`;
+  g+=txt(xl,y-18,'Leak at 10/50',`${B} text-anchor="middle" fill="${C.ink}" font-size="15.5"`).replace('10/50','0.2 of the length');
+  g+=txt(0,t-12,'Head swing, |h|/H<tspan font-size="11" dy="4">0</tspan>',`fill="${C.mute}" font-size="15"`);
+  el.innerHTML=g+q.ax;
+ }
+};
+function figures(){for(const el of $$('svg[data-fig]'))FIG[el.dataset.fig](el)}
+
+layout();
+if(!still.matches&&scrollY<4){front=1;introT=performance.now();draw();wake()}
+addEventListener('scroll',wake,{passive:true});
+still.addEventListener('change',()=>{front=target();draw()});
+let W0=innerWidth,rt;addEventListener('resize',()=>{if(innerWidth===W0){wake();return}W0=innerWidth;clearTimeout(rt);rt=setTimeout(()=>{introT=0;layout()},80)});
+document.fonts&&document.fonts.ready.then(()=>{figures();measure();draw();wake()});
+</script>
+</body>
+</html>
