@@ -8,6 +8,7 @@ lines is checked by a different route.
 import math
 import numpy as np
 from scipy.optimize import root
+from scipy.interpolate import PchipInterpolator
 import fluids
 from fluids.fittings import contraction_conical, diffuser_conical
 from fluids.control_valve import FF_critical_pressure_ratio_l
@@ -57,12 +58,36 @@ def orifice_loss(D, b, q, rho, mu):
     return math.copysign(K * rho * v * v / 2000, q)
 
 
-def pump_head(p, q):
+def water_curve(p):
+    """head against flow at rated speed, and the best efficiency flow"""
+    if p.get('cmode') != 'table':
+        n = math.log((p['H0'] - p['Hx']) / (p['H0'] - p['Hr'])) / math.log(p['Qx'] / p['Qr'])
+        return lambda q: p['H0'] - math.copysign((p['H0'] - p['Hr']) * (abs(q) / p['Qr']) ** n, q), p['Qr']
+    t = p['tab']; Q, H = np.array([r['q'] for r in t], float), np.array([r['h'] for r in t], float); f = PchipInterpolator(Q, H); d = f.derivative()
+    top = H[0] - min(0, float(d(Q[0]))) * Q[0]; end = float(d(Q[-1])); end = end if end < 0 else min(-1e-6, (H[-1] - H[0]) / (Q[-1] - Q[0]))
+    def head(q):
+        if q < 0: return top + max(1e-6, (top - H[-1]) / Q[-1] ** 2) * q * q
+        if q < Q[0]: return top + min(0, float(d(Q[0]))) * q
+        return H[-1] + end * (q - Q[-1]) if q > Q[-1] else float(f(q))
+    return head, p['Qr']
+
+
+def pump_head(p, q, s, nu):
+    """head at flow q, speed fraction s and kinematic viscosity nu [cSt]"""
     if p['hMode'] == 'fixed': return p['H']
-    s = p['speed'] / 100
-    n = math.log((p['H0'] - p['Hx']) / (p['H0'] - p['Hr'])) / math.log(p['Qx'] / p['Qr'])
-    drop = (p['H0'] - p['Hr']) * (abs(q) / s / p['Qr']) ** n
-    return s * s * (p['H0'] - math.copysign(drop, q))
+    curve, bep = water_curve(p); cq = 1.0
+    if p.get('vis') == 'hi':                                  # ANSI/HI 9.6.7: flow in m3/h, head per stage in m, viscosity in cSt
+        B = 16.5 * nu ** .5 * (curve(bep) * s * s / p.get('stages', 1)) ** .0625 / ((bep * s) ** .375 * (p['rpm'] * s) ** .25)
+        if B > 1: cq = 2.71 ** (-.165 * math.log10(B) ** 3.15)
+    qw = q / cq / s
+    ch = max(.05, 1 - (1 - cq) * (max(0, qw) / bep) ** .75)
+    return ch * s * s * curve(qw)
+
+
+def choke_index(K):
+    """Tullis: index (P1 - Pv)/dP at which a thin orifice plate chokes"""
+    c = (K + 1) ** -.5
+    return np.polyval([7.57, -4.38, 2.28, 1.08], c)
 
 
 class Net:
@@ -84,8 +109,12 @@ class Net:
         self.el = [n for n in model['nodes'] if n['type'] not in ('source', 'sink', 'splitter', 'combiner')]
         self.bd = [n for n in model['nodes'] if n['type'] in ('source', 'sink')]
         self.ei = {n['id']: k for k, n in enumerate(self.el)}; self.bi = {n['id']: k for k, n in enumerate(self.bd)}
-        self.fi = [n for n in self.el if (n['type'] == 'pump' and n['p']['hMode'] == 'find') or (n['type'] == 'cv' and n['p'].get('cvMode', 'fixed') != 'fixed')]
+        # values to find; a stopped pump holds no setpoint
+        self.fi = [n for n in self.el if (n['type'] == 'pump' and n['p'].get('st') != 'off' and (n['p']['hMode'] == 'find' or self.vsd(n['p']))) or (n['type'] == 'cv' and n['p'].get('cvMode', 'fixed') != 'fixed')]
         self.fk = {n['id']: k for k, n in enumerate(self.fi)}
+
+    @staticmethod
+    def vsd(p): return p['hMode'] == 'curve' and p.get('spMode', 'fixed') != 'fixed'     # speed is an unknown
 
     def upD(self, i):       # pipe ID seen by a unit: nearest pipe upstream, else downstream
         seen = set()
@@ -153,7 +182,7 @@ class Net:
         rho, mu, pv = fl[n['id']]; p = n['p']; t = n['type']
         if p.get('st') in ('closed', 'off'): return R_CLOSED * q
         if t == 'segment': return seg_loss(p, q, rho, mu, self.table) + rho * G * p.get('dz', 0) / 1000
-        if t == 'pump': return -rho * G * (f if p['hMode'] == 'find' else pump_head(p, q)) / 1000
+        if t == 'pump': return -rho * G * (f if p['hMode'] == 'find' else pump_head(p, q, max(.02, f) if self.vsd(p) else p.get('speed', 100) / 100, mu / rho * 1000)) / 1000
         if t == 'userk': v = vel(q, self.upD(n['id'])); return math.copysign(p['K'] * rho * v * v / 2000, q)
         if t == 'fixed': return p['dP'] * q / math.sqrt(q * q + 1e-4)
         if t == 'reducer': D1, D2 = self.redD(n); return reducer_loss(D1, D2, self.eps_up(n['id']), 30 if p.get('type') == 'conc' else 180, q, rho, mu)
@@ -170,7 +199,15 @@ class Net:
         kv = p['Cv'] * KV_K          # Q[m3/h] = Kv·sqrt(dP[bar]/SG)
         return dp - math.copysign(100 * rho / 999.0 * (q / kv) ** 2, q)
 
-    def solve(self, seed=0):
+    def orifice_residual(self, n, q, pa, pb, fl):
+        rho, mu, pv = fl[n['id']]; b, D = n['p']['beta'], self.upD(n['id']); v = vel(q, D); dp = pa - pb
+        if dp > 0:
+            Re = max(1e4, rho * v * D / mu); K = (2.72 - b * b * 4000 / Re) * (1 - b ** 2) * (b ** -4 - 1)
+            dp = min(dp, max(1e-9, (pa - rho * v * v / 2000 + self.patm - pv) / choke_index(K)))
+        return dp - orifice_loss(D, b, q, rho, mu)
+
+    def solve(self, seed=0, at=None):
+        """at: results of the page. Then nothing is solved: the equations below are only evaluated at that answer."""
         nE, nB, nF, nP = len(self.el), len(self.bd), len(self.fi), self.np
         ends = [(self.pt[self.inn[n['id']][0]['id']], self.pt[self.out[n['id']][0]['id']]) for n in self.el]
         bp = [self.pt[(self.out if n['type'] == 'source' else self.inn)[n['id']][0]['id']] for n in self.bd]
@@ -178,18 +215,21 @@ class Net:
         rng = np.random.default_rng(seed); p0 = np.mean(fixP); q0 = max(fixQ) if fixQ and max(fixQ) > 0 else 15.0
         fl = self.fluid(None, None)
 
+        scale = np.array([1.25 if n['type'] == 'pump' and self.vsd(n['p']) else 50.0 for n in self.fi])
+
         def flowvar(l):
             for i in (l['from'], l['to']):
                 if i in self.ei: return nP + self.ei[i]
                 if i in self.bi: return nP + nE + self.bi[i]
 
         def residual(x):
-            P, q, qb, f = x[:nP] * 100, x[nP:nP + nE] * 10, x[nP + nE:nP + nE + nB] * 10, x[nP + nE + nB:] * 50
+            P, q, qb, f = x[:nP] * 100, x[nP:nP + nE] * 10, x[nP + nE:nP + nE + nB] * 10, x[nP + nE + nB:] * scale
             r = []
             for k, n in enumerate(self.el):
                 a, b = ends[k]
                 if n['p'].get('st') in ('closed', 'off'): r.append(q[k] - (P[a] - P[b]) / R_CLOSED); continue
                 if n['type'] == 'cv' and n['p'].get('cvMode', 'fixed') == 'fixed': r.append(self.cv_residual(n, q[k], P[a], P[b], fl)); continue
+                if n['type'] == 'orifice': r.append(self.orifice_residual(n, q[k], P[a], P[b], fl)); continue
                 r.append(P[a] - P[b] - self.dp(n, q[k], P[a], f[self.fk[n['id']]] if n['id'] in self.fk else 0, fl))
             bal = np.zeros(nP)
             for k in range(nE): bal[ends[k][0]] -= q[k]; bal[ends[k][1]] += q[k]
@@ -201,9 +241,12 @@ class Net:
                 if p['pMode'] == 'fixed':
                     dyn = 0
                     if p.get('bt') == 'pipe': dyn = fl[n['id']][0] * vel(qb[k], self.upD(n['id'])) ** 2 / 2000
+                    elif p.get('lev'): dyn = (p['rho'] if n['type'] == 'source' else fl[n['id']][0]) * G * p['lev'] / 1000
                     r.append(P[bp[k]] - dyn - p['P'])
             for n in self.fi:
                 p = n['p']; k = self.ei[n['id']]
+                if n['type'] == 'pump' and p.get('spMode') == 'flow' and self.vsd(p): r.append(q[k] - p['Qsp'])
+                if n['type'] == 'pump' and p.get('spMode') == 'pdis' and self.vsd(p): r.append(P[ends[k][1]] - p['Psp'])
                 if n['type'] == 'cv' and p['cvMode'] == 'flow': r.append(q[k] - p['Qset'])
                 if n['type'] == 'cv' and p['cvMode'] == 'pdown': r.append(P[ends[k][1]] - p['Pset'])
                 if n['type'] == 'cv' and p['cvMode'] == 'pup': r.append(P[ends[k][0]] - p['Pset'])
@@ -213,6 +256,19 @@ class Net:
                     for l in self.out[n['id']]:
                         if l.get('split') is not None: r.append(x[flowvar(l)] * 10 - (l['split'] / 100 * qi if n['p'].get('mode') != 'flow' else l['split']))
             return np.array(r)
+
+        if at is not None:
+            P = np.full(nP, np.nan); num = lambda v: np.nan if v is None else v
+            for k, n in enumerate(self.el):
+                u = at[n['id']]
+                for i, v in ((ends[k][0], u.get('Pin')), (ends[k][1], u.get('Pout'))):
+                    if v is not None: P[i] = v
+            q = np.array([num(at[n['id']].get('Q')) for n in self.el], float); qb = np.array([num(at[n['id']].get('Q')) for n in self.bd], float)
+            def find(u, n):
+                if n['type'] == 'pump': return num(u.get('speed')) / 100 if self.vsd(n['p']) else num(u.get('H'))
+                return num(u.get('Pin')) - num(u.get('Pout'))
+            f = np.array([find(at[n['id']], n) for n in self.fi], float)
+            fl = self.fluid(q, qb); e = np.abs(residual(np.concatenate([P / 100, q / 10, qb / 10, f / scale]))); return float(np.nanmax(e)), int(np.isfinite(e).sum()), int(np.isnan(e).sum())
 
         best = None
         for trial in range(25):
@@ -226,6 +282,6 @@ class Net:
             if best is None or e < best[0]: best = (e, x.copy(), dict(fl))
             if best[0] < 1e-6: break
         e, x, fl = best
-        P, q, qb, f = x[:nP] * 100, x[nP:nP + nE] * 10, x[nP + nE:nP + nE + nB] * 10, x[nP + nE + nB:] * 50
+        P, q, qb, f = x[:nP] * 100, x[nP:nP + nE] * 10, x[nP + nE:nP + nE + nB] * 10, x[nP + nE + nB:] * scale
         return dict(err=e, flow={n['id']: q[k] for n, k in ((n, self.ei[n['id']]) for n in self.el)}, bflow={n['id']: qb[k] for k, n in enumerate(self.bd)},
                     pin={n['id']: P[ends[k][0]] for k, n in enumerate(self.el)}, pout={n['id']: P[ends[k][1]] for k, n in enumerate(self.el)}, find={n['id']: f[k] for k, n in enumerate(self.fi)}, fluid=fl)

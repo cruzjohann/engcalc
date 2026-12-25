@@ -1,4 +1,4 @@
-Line Hydraulics Builder v1.1, 24 December 2026
+Line Hydraulics Builder v1.2, 25 December 2026
 
 == python3 check_formulas.py
 PASS  Colebrook-White friction factor, Re 2140 to 1e8: 300 points, largest difference 6.5e-14
@@ -20,10 +20,17 @@ ALL PASS
 PASS  High point pressure   app -47.731, hand -47.731
 PASS    and vacuum warning
 PASS  High point below vapour pressure is an error
-PASS    no distance: full loss taken   app -124.847, hand -124.847
+PASS    no distance: full loss taken   app -100.072, hand -100.072
 PASS  High point below the ends is refused
-PASS  Orifice jet pressure (Bernoulli)   app 544.966, hand 544.966
-PASS  Orifice cavitation is reported   Cavitation: the pressure in the orifice jet falls to the vapour pressu
+PASS  Orifice choking limit against the published table   [1.27, 1.32, 1.39, 1.74, 2.78]
+PASS  Orifice cavitation and damage limits against the published table   [(2.0, 1.66), (2.2, 1.83), (3.16, 2.73), (4.89, 4.19)]
+PASS  Pipe size effect: example 6.3 of the guide, limit 3.30   3.34
+PASS  Loss of the plate gives the measured discharge coefficients
+PASS  Small bores are flagged (v1.1 missed them)
+PASS  Choked plate: flow held at the limit   app 324.908, hand 324.908
+PASS    and reported as choked
+PASS    more pressure drop adds no flow   app 324.908, hand 324.908
+PASS  A mild drop gives no message
 PASS  Choked valve flow, fixed coefficient   app 35.7688, hand 35.7688
 PASS    and it is reported as choked
 PASS    lower outlet pressure adds no flow   app 35.7688, hand 35.7688
@@ -53,17 +60,51 @@ PASS  Both stopped: no flow, solved without an error
 PASS  Fixed flow into a closed line is refused
 PASS  Pump against a closed line is reported
 PASS    with its shutoff pressure   app 575.908, hand 575.908
-PASS  28 bad inputs refused, each naming the field
+PASS  Liquid level adds rho g h   app 27.3121, hand 27.3121
+PASS  Level at the Sink: pressure at the liquid surface   app 149.609, hand 149.609
+PASS  Backward flow through a running pump is an error
+PASS    and one message covers the whole stretch   ['Flow runs backwards, up to 28.95 m³/h, out of sink 4 and into source 0, through ']
+PASS  Pressure below zero absolute: the status says not possible   Not possible: pressure below zero absolute in 1 unit
+PASS  Viscous liquid on a water curve gives a warning with a fix
+PASS  Viscosity parameter B, against the US form of the formula   11.955, 11.907
+PASS  Corrected head   app 13.5216, hand 13.5216
+PASS  Corrected efficiency   app 33.0039, hand 33.0039
+PASS  Water on a pump curve gives no viscosity warning
+PASS    test flow is inside the table   44.814309929640004
+PASS  Curve table, head, against SciPy   app 36.7739, hand 36.7739
+PASS  Curve table, efficiency, against SciPy   app 69.2574, hand 69.2574
+PASS  Curve table, NPSH required, against SciPy   app 3.83931, hand 3.83931
+PASS  Curve table between the points
+PASS  Past the last point the head keeps falling without a step   [30.001399983999598, 30, 29.998600000000003, 23, 16]
+PASS  Speed for a flow: the pump gives the head the line needs   app 2.52982, hand 2.52982
+PASS    and entering that speed gives the flow back   app 25, hand 25
+PASS  Speed for a discharge pressure   app 250, hand 250
+PASS  A setpoint that needs more than 100% speed is flagged
+PASS    blocked line: a pump with found speed is taken at 100% or more
+PASS  Suction limit applies before the pump only
+PASS  Friction limit per length
+PASS  Closed line asks for no entrance or exit loss
+PASS  Source pressure already high enough: says that no pump is needed, with the head   This line needs no pump. With the flows and pressures set here, the pump would need a head of -24.4 m. Lower a Source pressure, raise a flow, or remove the pump.
+PASS  33 bad inputs refused, each naming the field
 PASS  Length 0 with fittings is allowed
 
 ALL PASS
 
 == python3 check_networks.py 1000 21
-app version 1.1: 1000 networks, 15967 units, 360 with closed lines or stopped pumps
-compared 10986 flows and 21972 pressures in 992 networks, 448 s
-largest difference: 3.3e-06 m3/h, 1.8e-04 kPa
+app version 1.2: 1000 networks, 15707 units, 361 with closed lines or stopped pumps
+compared 10434 flows and 20868 pressures in 964 networks, 1604 s
+largest difference: 5.0e-07 m3/h, 2.5e-04 kPa
+setpoint refused or pump not needed, and no physical answer in the independent solver either: 26
 marked by the app as having no single steady answer: 1
-not compared, the independent solver did not converge to 1e-5: 7
+not compared, the independent solver did not converge to 1e-5: 9
+ALL PASS
+
+== python3 check_balance.py 1000 21, then 3000 77
+app version 1.2: 1000 networks. Answers checked: 973, with 25185 equations. Refused by the page: 26. No single steady answer: 1
+largest imbalance in one equation: 7.3e-07 (kPa or m3/h). Equations left out because they concern a cut-off leg without a pressure: 0
+ALL PASS
+app version 1.2: 3000 networks. Answers checked: 2916, with 75194 equations. Refused by the page: 83. No single steady answer: 1
+largest imbalance in one equation: 2.9e-06 (kPa or m3/h). Equations left out because they concern a cut-off leg without a pressure: 0
 ALL PASS
 
 == python3 check_ui.py
@@ -78,7 +119,7 @@ PASS  typing a density makes the fluid custom
 PASS  a blank flow is asked for
 PASS  and solves again
 PASS  undo and redo
-PASS  example, design case, equals v1.0   10.3033
+PASS  example, design case, equals v1.0 and v1.1   10.3033
 PASS  Fit shows every unit at 1280 x 680
 PASS  closing Line to B stops its flow   Solved in 3 iterations
 PASS  it stays open in the other case
@@ -107,10 +148,47 @@ PASS  ML/d and Kv   ['2.40000 ML/d', 'Kv 10.0000']
 PASS  report has revision, sign-off and assumptions
 PASS  export text
 PASS  .csv download
+PASS  compact report of two cases: 8 pages or fewer   8
+PASS  compact report: every table is there
+PASS    and it has a profile for each sink in each case
+PASS    every unit is listed
+PASS    the drawing is back as it was
+PASS  report with one card for each unit still works
+PASS  Arrange makes the text larger   zoom 0.30 to 0.54
+PASS    no units on top of each other
+PASS    results unchanged
+PASS    undo brings the layout back
+PASS  zoomed out: units show the name in larger text
+PASS  pressure table has high point, rating and NPSH
+PASS    no colour in the table where Checks has nothing to say
+PASS    a high point below atmospheric is coloured   ['The high point is under vacuum (-34.3 kPa g).']
+PASS  profile: length and end elevation equal the sums along the line   {'x': 256, 'L': 256, 'z': 106, 'zt': 106, 'n': 17, 'Php': 24.46791067547894, 'at': [24.46791067547894]}
+PASS    pressure at the high point equals the result of the unit   ([24.46791067547894], 24.46791067547894)
+PASS  profile chart drawn
+PASS    a rating too high for the chart is written in the key
+PASS    rating line shown in the pressure view
+PASS    values shown under the pointer
+PASS  changing to a table keeps the curve   (10.57, 10.579)
+PASS    a point can be added
+PASS    four rows pasted from a spreadsheet   [{"q":0,"h":16,"e":0,"n":2},{"q":20,"h":15,"e":55,"n":2.2},{"q":40,"h":12.5,"e":73,"n":2.8},{"q":60,"h":7,"e":62,"n":4.6},{"q":"","h":"","e":"","n":""}]
+PASS  speed found for 45 m³/h   98.33
+PASS    the tag on the pump says RPM
+PASS  size picker: the suggested size is within the velocity limit   ('OD 90', 110.2, [79.4, 2.2440193854115114, 3])
+PASS  2 m of level adds 19.58 kPa
+PASS  Clear starts a new diagram
+PASS  the last one is under Open
+PASS    and opens again
+PASS  a second tab does not overwrite the first   (15, 15)
+PASS  a mark shows that the file is not up to date
+PASS    and goes away after Save
+PASS  a v1.1 diagram opens with the same answers
 PASS  700 random actions, no script errors   []
 PASS  phone: page is no wider than the screen   390
 PASS  phone: unit list is one row   48
 PASS  phone: Fit shows every unit
 PASS  phone: pinch zooms   2.0
+PASS  phone: Arrange keeps the units clear of the buttons   0.48
+PASS  phone: still no wider than the screen
 PASS  phone: no script errors   []
+
 ALL PASS
