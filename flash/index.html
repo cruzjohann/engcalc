@@ -138,14 +138,155 @@
   footer{text-align:center;margin-top:1.5rem;font-size:.76rem;color:var(--muted);line-height:1.7}
   footer a{color:var(--accent)}
 
-  #loading{position:fixed;inset:0;background:rgba(244,246,250,.96);display:flex;align-items:center;justify-content:center;z-index:50;flex-direction:column;gap:.8rem;color:var(--muted);font-size:.95rem;text-align:center;padding:1rem}
-  .spinner{width:34px;height:34px;border:3px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin 1s linear infinite}
-  @keyframes spin{to{transform:rotate(360deg)}}
+  #loading{position:fixed;inset:0;top:0;right:0;bottom:0;left:0;background:#f4f6fa;display:flex;align-items:center;justify-content:center;z-index:50;padding:1.2rem;overflow:auto}
+  #loading.out{opacity:0;transition:opacity .25s}
+  .ld{width:100%;max-width:430px;text-align:center}
+  .ld svg{display:block;width:100%;margin-bottom:1.1rem}
+  .ld h2{font-size:1.35rem;font-weight:700;color:var(--text);margin-bottom:1rem}
+  .ld-bar{position:relative;height:12px;border-radius:6px;background:#d9e1ee;overflow:hidden}
+  .ld-bar i{position:absolute;left:0;top:0;bottom:0;width:0;background:#2563c9;border-radius:6px}
+  .ld-bar b{position:absolute;left:0;top:0;bottom:0;width:90px;background:linear-gradient(90deg,rgba(255,255,255,0),rgba(255,255,255,.6),rgba(255,255,255,0));animation:ldsheen 1.5s linear infinite}
+  .ld-ring{animation:ldring 1.5s ease-out infinite;transform-origin:0 0}
+  @keyframes ldsheen{from{transform:translateX(-90px)}to{transform:translateX(430px)}}
+  @keyframes ldring{from{transform:scale(1);opacity:.45}to{transform:scale(2.6);opacity:0}}
+  #ldMsg{margin-top:.9rem;font-size:1rem;color:var(--text);min-height:1.5em;font-variant-numeric:tabular-nums}
+  .ld-sub{margin-top:.25rem;font-size:.88rem;color:var(--muted);line-height:1.5;min-height:2.7em}
+  .ld-act{display:none;justify-content:center;gap:.6rem;margin-top:.9rem}
+  .ld-act.open{display:flex}
+  #loading.bad svg,#loading.bad .ld-bar{display:none}
+  #loading.bad h2{color:var(--unsafe)}
+  @media(prefers-reduced-motion:reduce){.ld-bar b,.ld-ring{animation:none;opacity:0}}
+
+  .card h2 .right{flex-wrap:wrap}
+
+  /* flow */
+  .flow{margin-top:.9rem;background:var(--surface2);border-radius:10px;padding:.75rem .9rem}
+  .flow .in{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap;font-size:.85rem;color:var(--muted)}
+  .flow .in label{font-weight:600}
+  .flow .in input{width:120px;background:#fff}.flow .in select{width:auto;background:#fff}
+  @media(max-width:600px){.flow .in input{width:96px}}
+  .flow .act{color:var(--text);font-size:.95rem}.flow .act b{font-size:1.15rem;font-variant-numeric:tabular-nums}
+  .flow .also{font-size:.8rem;color:var(--muted);margin-top:.45rem;line-height:1.5;font-variant-numeric:tabular-nums}
+
+  /* chart */
+  #chart{position:relative}
+  #chart svg{display:block;width:100%;height:auto;font-family:inherit}
+  #chart .pt{cursor:pointer}
+  .tip{position:absolute;pointer-events:none;background:#1b2233;color:#fff;border-radius:8px;padding:.5rem .7rem;font-size:.78rem;line-height:1.5;display:none;z-index:5;white-space:nowrap;font-variant-numeric:tabular-nums}
+  .lg{display:flex;flex-wrap:wrap;gap:.3rem 1rem;font-size:.8rem;color:var(--muted);margin-top:.6rem}
+  .lg i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:.35rem}
+  .card h2 .seg button{padding:.35rem .8rem}
+
+  /* property table */
+  details.ptable summary{cursor:pointer;font-weight:700;color:var(--muted);font-size:.85rem;text-transform:uppercase;letter-spacing:.08em}
+  .tf{display:grid;grid-template-columns:repeat(4,1fr);gap:.7rem;margin:1rem 0 .8rem}
+  .tf .wide{grid-column:span 4}
+  @media(max-width:700px){.tf{grid-template-columns:1fr 1fr}.tf .wide{grid-column:span 2}}
+  .tbox{max-height:430px;overflow:auto;border:1px solid var(--border);border-radius:8px;margin-top:.8rem}
+  .pt td,.pt th{padding:.4rem .6rem;text-align:right;border-bottom:1px solid var(--border);white-space:nowrap;font-variant-numeric:tabular-nums}
+  .pt th{position:sticky;top:0;background:var(--surface2);color:var(--muted);font-size:.74rem;font-weight:600}
+  .pt th span{display:block;font-weight:400}
+  .pt td.l,.pt th.l{text-align:left}
+  .pt tr.sat td{background:#f3effc}
+  .pt tr.no td{color:var(--muted)}
+  .btns{display:flex;gap:.5rem;flex-wrap:wrap;align-items:center}
+
+  /* print and share windows */
+  .modal{position:fixed;inset:0;background:rgba(27,34,51,.45);display:none;align-items:center;justify-content:center;z-index:40;padding:1rem;overflow:auto}
+  .modal.open{display:flex}
+  .box{background:#fff;border-radius:12px;padding:1.3rem 1.4rem;width:100%;max-width:480px;max-height:100%;overflow:auto}
+  .box h2{font-size:1.1rem;margin-bottom:.9rem}
+  .box input[type=text],.box textarea{width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:8px;color:var(--text);padding:.5rem .7rem;font:inherit;font-size:.92rem}
+  .box .rad{display:block;font-size:.92rem;margin-bottom:.35rem;cursor:pointer}
+  .shared{background:var(--accent-soft);border:1px solid #bcd2f5;border-radius:10px;padding:.65rem 1rem;margin-bottom:1.2rem;font-size:.9rem;display:none;align-items:center;gap:.6rem 1rem;flex-wrap:wrap}
+  .shared .btn{margin-left:auto}
+  :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+  #sheet{display:none}
+  @media print{
+    @page{margin:12mm}
+    html,body{background:#fff;padding:0;min-height:0}
+    body>*{display:none!important}
+    body>#sheet{display:block!important;color:#111;font-size:9pt;line-height:1.25;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    #sheet h1{font-size:15pt;margin-bottom:2pt}
+    #sheet h2{font-size:10pt;margin:5pt 0 2pt;border-bottom:1pt solid #111;padding-bottom:1.5pt;break-after:avoid}
+    #sheet table{font-size:8.5pt}
+    #sheet td,#sheet th{padding:.8pt 4pt;border-bottom:.5pt solid #bbb;text-align:left;vertical-align:top}
+    #sheet .res td,#sheet .res th{text-align:right;font-variant-numeric:tabular-nums}
+    #sheet .res td:first-child,#sheet .res th:first-child{text-align:left}
+    #sheet .res td:nth-child(-n+2),#sheet .res th:nth-child(-n+2){white-space:nowrap}
+    #sheet .meta td:nth-child(odd){color:#555;width:17%}
+    #sheet .meta td:nth-child(even){width:33%}
+    #sheet svg{display:block;width:100%;height:auto;break-inside:avoid;font-family:inherit}
+    #sheet .m{font-size:7.8pt;color:#333}
+    #sheet .m p{margin-bottom:2pt}
+    #sheet .lk{word-break:break-all;color:#333}
+  }
   .toast{position:fixed;bottom:1.5rem;left:50%;transform:translateX(-50%);background:#1b2233;color:#fff;padding:.6rem 1.1rem;border-radius:8px;font-size:.85rem;display:none;z-index:60}
 </style>
 </head>
 <body>
-<div id="loading"><div class="spinner"></div><div id="loadMsg">Loading CoolProp property engine (about 6 MB, first visit only)…</div></div>
+<div id="loading" role="dialog" aria-label="Loading the calculator">
+  <div class="ld">
+    <svg viewBox="0 0 400 190" aria-hidden="true">
+      <path d="M30 14V172H386" fill="none" stroke="#b9c4d6" stroke-width="2" stroke-linecap="round"/>
+      <path d="M41.5 171.9L48.3 164.0L55.2 156.5L62.2 149.3L69.2 142.5L76.3 135.9L83.6 129.6L91.0 123.5L98.4 117.7L105.9 112.1L113.6 106.7L121.4 101.5L129.4 96.5L137.5 91.6L145.7 86.9L154.1 82.4L162.7 78.0L171.5 73.7L180.6 69.6L189.9 65.6L199.5 61.6L209.5 57.8L219.9 54.1L230.8 50.5L242.6 46.9L255.6 43.4L258.4 42.7L260.1 42.3L261.9 41.9L263.6 41.5L265.5 41.1L267.4 40.7L269.4 40.3L271.5 39.9L273.6 39.5L275.9 39.1L278.3 38.7L280.9 38.3L283.9 37.9L287.3 37.5L291.8 37.0L301.7 36.6L313.7 36.6L324.6 37.0L329.0 37.5L332.1 37.9L334.4 38.3L336.4 38.7L338.0 39.1L339.5 39.5L340.7 39.9L341.8 40.3L342.9 40.7L343.8 41.1L344.5 41.5L345.3 41.9L346.0 42.3L346.6 42.7L347.6 43.4L350.7 46.9L352.1 50.5L352.4 54.1L352.0 57.8L351.0 61.6L349.6 65.6L347.9 69.6L345.8 73.7L343.6 78.0L341.1 82.4L338.5 86.9L335.8 91.6L332.9 96.5L329.9 101.5L326.8 106.7L323.7 112.1L320.4 117.7L317.2 123.5L313.8 129.6L310.4 135.9L307.0 142.5L303.5 149.3L300.0 156.5L296.4 164.0L292.9 171.9" fill="none" stroke="#d3dcea" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+      <path id="ldFill" d="" fill="#2563c9" fill-opacity=".1"/>
+      <path id="ldDome" d="M41.5 171.9L48.3 164.0L55.2 156.5L62.2 149.3L69.2 142.5L76.3 135.9L83.6 129.6L91.0 123.5L98.4 117.7L105.9 112.1L113.6 106.7L121.4 101.5L129.4 96.5L137.5 91.6L145.7 86.9L154.1 82.4L162.7 78.0L171.5 73.7L180.6 69.6L189.9 65.6L199.5 61.6L209.5 57.8L219.9 54.1L230.8 50.5L242.6 46.9L255.6 43.4L258.4 42.7L260.1 42.3L261.9 41.9L263.6 41.5L265.5 41.1L267.4 40.7L269.4 40.3L271.5 39.9L273.6 39.5L275.9 39.1L278.3 38.7L280.9 38.3L283.9 37.9L287.3 37.5L291.8 37.0L301.7 36.6L313.7 36.6L324.6 37.0L329.0 37.5L332.1 37.9L334.4 38.3L336.4 38.7L338.0 39.1L339.5 39.5L340.7 39.9L341.8 40.3L342.9 40.7L343.8 41.1L344.5 41.5L345.3 41.9L346.0 42.3L346.6 42.7L347.6 43.4L350.7 46.9L352.1 50.5L352.4 54.1L352.0 57.8L351.0 61.6L349.6 65.6L347.9 69.6L345.8 73.7L343.6 78.0L341.1 82.4L338.5 86.9L335.8 91.6L332.9 96.5L329.9 101.5L326.8 106.7L323.7 112.1L320.4 117.7L317.2 123.5L313.8 129.6L310.4 135.9L307.0 142.5L303.5 149.3L300.0 156.5L296.4 164.0L292.9 171.9" fill="none" stroke="#2563c9" stroke-width="5" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="0 2000"/>
+      <g id="ldDot" transform="translate(41.5 171.9)"><circle class="ld-ring" r="9" fill="#2563c9"/><circle r="8" fill="#2563c9" stroke="#fff" stroke-width="3"/></g>
+    </svg>
+    <h2 id="ldTitle">Loading the calculator</h2>
+    <div class="ld-bar" id="ldBar" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="ldIn"></i><b></b></div>
+    <p id="ldMsg" aria-live="polite">Starting…</p>
+    <p class="ld-sub" id="ldSub">It opens by itself. There is nothing to install.</p>
+    <div class="ld-act" id="ldAct"><button type="button" class="btn primary" id="ldRetry">Try again</button><button type="button" class="btn" id="ldCopy">Copy page link</button></div>
+  </div>
+  <noscript><style>.ld-bar,#ldMsg,#ldSub{display:none}</style><p class="ld-sub">This calculator needs JavaScript. Turn it on in your browser settings, then reload the page.</p></noscript>
+</div>
+<script>
+/* Loading screen. Written in old-style JavaScript on purpose: it must run, and explain, in browsers that cannot run the calculator. */
+(function () {
+  var id = function (x) { return document.getElementById(x); }, dome = id('ldDome'), fill = id('ldFill'), dot = id('ldDot');
+  var len = dome.getTotalLength(), shown = 0, goal = 0, next = 0.03, over = false, lastMove = +new Date(), P0 = dome.getPointAtLength(0), seen = [], timer;
+  for (var i = 0; i <= 100; i++) { var q = dome.getPointAtLength(len * i / 100); seen.push(q.x.toFixed(1) + ' ' + q.y.toFixed(1)); }
+  function paint() {
+    var p = dome.getPointAtLength(len * shown), k = Math.floor(shown * 100);
+    dome.setAttribute('stroke-dasharray', (len * shown).toFixed(1) + ' 2000');
+    dot.setAttribute('transform', 'translate(' + p.x.toFixed(1) + ' ' + p.y.toFixed(1) + ')');
+    fill.setAttribute('d', 'M' + seen.slice(0, k + 1).join('L') + 'L' + p.x.toFixed(1) + ' ' + p.y.toFixed(1) + 'V172H' + P0.x.toFixed(1) + 'z');
+    id('ldIn').style.width = (shown * 100).toFixed(1) + '%';
+    id('ldBar').setAttribute('aria-valuenow', Math.round(shown * 100));
+  }
+  // moves to the last reported value, then creeps towards the next one, so the bar never stands still
+  timer = setInterval(function () {
+    if (over) return;
+    shown += goal > shown ? (goal - shown) * 0.16 + 0.0005 : (next - shown) * 0.008;
+    if (shown > next) shown = next;
+    paint();
+    if (new Date() - lastMove > 25000) { id('ldSub').innerHTML = 'This is taking longer than usual. The connection may be slow. You can wait, or try again.'; id('ldAct').className = 'ld-act open'; }
+  }, 33);
+  function text(m, sub) { if (m && id('ldMsg').innerHTML !== m) id('ldMsg').innerHTML = m; if (sub) id('ldSub').innerHTML = sub; }
+  window.LOAD = {
+    set: function (v, nx, m, sub) { if (over) return; if (v > goal) lastMove = +new Date(); goal = Math.max(goal, v); next = Math.max(next, nx, goal); id('ldAct').className = 'ld-act'; text(m, sub); },
+    done: function () { if (over) return; over = true; clearInterval(timer); shown = 1; paint(); var e = id('loading'); e.className = 'out'; setTimeout(function () { e.style.display = 'none'; }, 260); },
+    fail: function (title, m, sub) { if (over) return; over = true; clearInterval(timer); id('loading').className = 'bad'; id('ldTitle').innerHTML = title; id('ldMsg').innerHTML = m; id('ldSub').innerHTML = sub || ''; id('ldAct').className = 'ld-act open'; },
+    old: function () { LOAD.fail('This browser cannot run the calculator', 'Open this page in an up-to-date Chrome, Edge, Firefox or Safari.', 'It needs Chrome or Edge 85, Firefox 79, Safari 15, or newer. On an iPhone, Lockdown Mode also blocks it.'); },
+    net: function () { LOAD.fail('The calculator did not finish downloading', 'Check your connection, then try again.', 'A work network or an ad blocker can also block part of the page.'); }
+  };
+  id('ldRetry').onclick = function () { location.reload(); };
+  id('ldCopy').onclick = function () {
+    var t = document.createElement('textarea'); t.value = location.href; document.body.appendChild(t); t.select();
+    try { document.execCommand('copy'); id('ldCopy').innerHTML = 'Copied'; } catch (e) { }
+    document.body.removeChild(t);
+  };
+  window.addEventListener('error', function (e) {
+    if (over) return;
+    if (e.target && e.target.tagName === 'SCRIPT') LOAD.net();
+    else if (/SyntaxError|Unexpected|import/i.test(String(e.message))) LOAD.old();
+  }, true);
+  if (typeof WebAssembly !== 'object' || !('noModule' in document.createElement('script'))) LOAD.old();
+})();
+</script>
 <div class="toast" id="toast"></div>
 <div class="container">
   <header>
@@ -153,6 +294,8 @@
     <p>Two inputs in, every property out · then step to the next state: same S, same H, same P or same T</p>
     <p>CoolProp equations of state · 120+ fluids · Johann Cruz · Senior Process Engineer · Updated December 2026</p>
   </header>
+
+  <div class="shared" id="shared"><span id="sharedMsg"></span><button class="btn" id="sharedClose"></button></div>
 
   <div class="main mb">
     <!-- LEFT: INPUT -->
@@ -203,6 +346,10 @@
     <div class="card" id="curCard">
       <h2>Current state</h2>
       <div id="cur"><div class="muted">Enter two values and press Calculate.</div></div>
+      <div class="flow" id="flow" style="display:none">
+        <div class="in"><label for="flowV">Flow</label><input type="number" step="any" id="flowV"><select id="flowU" aria-label="Flow unit"></select><span class="act" id="flowAct"></span></div>
+        <div class="also" id="flowAlso"></div>
+      </div>
       <div class="next" id="next" style="display:none">
         <h3>Next step from this state</h3>
         <div class="steps">
@@ -216,16 +363,44 @@
     </div>
   </div>
 
+  <!-- CHART -->
+  <div class="card" id="chartCard">
+    <h2><span>Chart</span> <span class="muted" id="chartFluid" style="text-transform:none;letter-spacing:0;font-weight:400"></span>
+      <span class="right"><span class="seg" id="chartSeg"><button data-chart="ph">P–h</button><button data-chart="ts">T–s</button></span><button class="btn" id="chartHide">Hide</button></span></h2>
+    <div id="chartBody"><div id="chart"></div><div class="tip" id="tip"></div><div class="lg" id="chartLg"></div></div>
+  </div>
+
   <!-- HISTORY -->
   <div class="card">
     <h2>History <span class="muted" id="histCount" style="text-transform:none;letter-spacing:0;font-weight:400"></span>
-      <span class="right"><button class="btn" id="copyCsv">Copy as CSV</button><button class="btn" id="clearHist">Clear</button></span></h2>
+      <span class="right"><button class="btn" id="copyCsv">Copy as CSV</button><button class="btn" id="printBtn">Print</button><button class="btn" id="shareBtn">Share</button><button class="btn" id="clearHist">Clear</button></span></h2>
     <div class="table-wrap"><table class="hist" id="hist"></table></div>
     <div class="hint" id="histHint">Click a row to make it the current state. Tick two rows to compare them.</div>
   </div>
 
   <!-- COMPARE -->
   <div class="card" id="compare" style="display:none"></div>
+
+  <!-- PROPERTY TABLE -->
+  <div class="card">
+    <details class="ptable" id="ptable">
+      <summary>Property table</summary>
+      <div class="tf">
+        <div class="wide"><label class="lab" for="tMode">Table for <span id="tFluid"></span></label><select id="tMode">
+          <option value="P">Change pressure, keep temperature the same</option>
+          <option value="T">Change temperature, keep pressure the same</option>
+          <option value="satT">Saturated liquid and vapour, by temperature</option>
+          <option value="satP">Saturated liquid and vapour, by pressure</option></select></div>
+        <div><label class="lab" for="tFrom" id="tFromL">From</label><input type="number" step="any" id="tFrom"></div>
+        <div><label class="lab" for="tTo" id="tToL">To</label><input type="number" step="any" id="tTo"></div>
+        <div><label class="lab" for="tStep" id="tStepL">Step</label><input type="number" step="any" id="tStep"></div>
+        <div id="tFixBox"><label class="lab" for="tFix" id="tFixL">At</label><input type="number" step="any" id="tFix"></div>
+      </div>
+      <div class="btns"><button class="btn primary" id="tGo">Make table</button><button class="btn" id="tCopy">Copy as CSV</button><button class="btn" id="tSave">Download CSV</button><span class="muted" id="tInfo"></span></div>
+      <div class="err" id="tErr"></div>
+      <div class="tbox" id="tBox" style="display:none"><table class="pt" id="tOut"></table></div>
+    </details>
+  </div>
 
   <!-- NOTES -->
   <div class="card">
@@ -245,7 +420,9 @@ Subcooling:                           ΔTsat = T − Tbubble(P)  (bubble point)<
           <li>Each equation of state has an upper temperature and pressure limit. Results beyond it are extrapolated and marked ⚠. Temperatures more than 1.5 times the limit (in kelvin) are rejected.</li>
           <li>Below the triple-point pressure only vapour is calculated (CO₂ below 518 kPa(a), for example). States cold enough to form solid are rejected.</li>
           <li>Implied isentropic efficiency applies only when the two states are the inlet and outlet of one adiabatic compressor, pump, turbine or expander.</li>
-          <li>The history is saved in this browser only. “Clear” deletes it.</li>
+          <li>Flow: Sm³/h is at 15 °C and 101.325 kPa(a). MMSCFD is at 60 °F and 14.696 psia. Both use the ideal gas volume (23.645 m³/kmol and 379.48 ft³/lbmol). Actual flow is mass flow divided by the density of the state. In the two-phase region it is gas and liquid together.</li>
+          <li>Charts use absolute pressure on a log scale. A solid line follows the real path of the step. A dashed line joins the two ends of a compressor or turbine step with losses, because the path between them is not known.</li>
+          <li>A shared link holds the fluid, units, flow and inputs. The other person's browser calculates the states again. The history is saved in this browser only. “Clear” deletes it.</li>
           <li>Water boils at 99.974 °C at 101.325 kPa(a) on the current temperature scale (ITS-90, IAPWS-95), not exactly 100 °C.</li>
           <li>Pure and pseudo-pure fluids only. Natural gas is represented by pure methane; real gas compositions shift the phase envelope.</li>
           <li>Air and refrigerant blends (R404A, R407C, R410A, R507A) are pseudo-pure in CoolProp, with separate bubble and dew lines. Their temperature glide is shown; superheat is measured from the dew point and subcooling from the bubble point. Composition shifts during phase change are not modelled.</li>
@@ -264,9 +441,12 @@ Subcooling:                           ΔTsat = T − Tbubble(P)  (bubble point)<
   </footer>
 </div>
 
+<div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="mTitle"><div class="box" id="mBox"></div></div>
+<div id="sheet"></div>
+
 <script type="module">
 import Module from './coolprop.js';
-import { Engine, FLASH_PAIRS, FlashError, loadCoolProp, ENGINE_VERSION } from './engine.js?v=20261224';
+import { Engine, FLASH_PAIRS, FlashError, loadCoolProp, ENGINE_VERSION, WASM_BYTES } from './engine.js?v=20261225';
 
 /* ───────── units ───────── */
 const ATM = 101325;
@@ -335,7 +515,17 @@ let typed = [false, false];    // values typed since the last calculation: a cha
 const hist = [];               // {n, fluid, kind, desc, props, from, same, warn}
 let cur = null, seq = 0, step = null;
 let cmpSel = [], cmpFlow = { v: 1, u: 'kg/s' };
-const FLOWU = { 'kg/s': 1, 'kg/h': 1 / 3600, 't/h': 1 / 3.6, 'lb/h': 0.45359237 / 3600 };
+// m: kg/s per unit. n: mol/s per unit, from the ideal gas volume at the standard conditions of the unit.
+// Shared links store the position in this list and in UNITS, so add new units at the end.
+const RGAS = 8.314462618, FT3 = 0.3048 ** 3;
+const FLOWU = { 'kg/s': { m: 1 }, 'kg/h': { m: 1 / 3600 }, 't/h': { m: 1 / 3.6 }, 'lb/h': { m: 0.45359237 / 3600 },
+  'Sm³/h': { n: ATM / (RGAS * 288.15) / 3600 }, 'MMSCFD': { n: 1e6 * FT3 * (14.696 * 6894.757) / (RGAS * (519.67 / 1.8)) / 86400 } };
+const APP_VERSION = '2026-12-25';
+const flowFactor = (u, f) => FLOWU[u].m ?? FLOWU[u].n * engine.info(f).M;      // kg/s per unit for this fluid
+const massFlow = (f) => cmpFlow.v * flowFactor(cmpFlow.u, f);
+const volUnit = () => units.T === '°F' ? 'ft³/min' : 'm³/h';
+const volFlow = (e) => { const v = massFlow(e.fluid) / e.props.D; return units.T === '°F' ? v / FT3 * 60 : v * 3600; };
+const flowOpts = () => Object.keys(FLOWU).map(u => `<option${u === cmpFlow.u ? ' selected' : ''}>${u}</option>`).join('');
 const MAIN_PAIRS = ['TP', 'PH', 'PS', 'PQ', 'TQ'];
 const DEF = { T: 298.15, P: ATM, Q: 1, dT: 5 };
 
@@ -432,7 +622,7 @@ function calculate() {
     const props = engine.flash(fluid, pair, vals[0], vals[1], fmtMsg);
     addState({ fluid, kind: 'Flash', props, desc: { k: 'flash', pair, a: vals[0], b: vals[1] } });
   } catch (e) {
-    showErr(e instanceof FlashError ? e.message : 'Calculation failed: ' + (e && e.message ? e.message : e));
+    showErr(errText(e));
   }
 }
 
@@ -482,6 +672,19 @@ function renderCurrent() {
   document.querySelectorAll('.step').forEach(b => b.classList.toggle('active', b.dataset.step === step));
   renderStepForm();
 }
+
+/* ───────── flow ───────── */
+function renderFlow() {
+  const c = cur !== null ? getE(cur) : null;
+  $('flow').style.display = c ? 'block' : 'none';
+  if (!c) return;
+  if (document.activeElement !== $('flowV')) $('flowV').value = Number.isFinite(cmpFlow.v) ? cmpFlow.v : '';
+  $('flowU').innerHTML = flowOpts();
+  const m = massFlow(c.fluid);
+  $('flowAct').innerHTML = `= <b>${fmtNum(volFlow(c))}</b> ${volUnit()} actual, at this state${c.props.phase === 6 && c.props.Q > 1e-9 && c.props.Q < 1 - 1e-9 ? ' (gas and liquid together)' : ''}`;
+  $('flowAlso').textContent = Object.keys(FLOWU).filter(u => u !== cmpFlow.u && !(u === 'lb/h' && units.T !== '°F') && !(u === 't/h')).map(u => `${fmtNum(m / flowFactor(u, c.fluid))} ${u}`).join('  ·  ');
+}
+function setFlow(v, u) { cmpFlow = { v, u }; renderFlow(); renderHistory(); updPow(); save(); }
 
 /* ───────── next step ───────── */
 const stepVals = { P2: NaN, eta: 0.75, T2: NaN, Q2: 1, mode: 'T' };
@@ -534,52 +737,52 @@ function kindText() {
   if (step === 'T') return `Isothermal at T = ${withU('T', c.props.T)}.`;
   return '';
 }
-function runStep() {
-  const c = getE(cur), f = c.fluid, p = c.props;
-  const err = (m) => { const e = $('sErr'); e.textContent = m; e.style.display = 'block'; };
-  try {
-    let out, kind, desc;
-    const warn = [];
-    const P2 = stepVals.P2;
-    if (step === 'S') {
-      const eta = stepVals.eta;
-      if (!(eta > 0 && eta <= 1)) return err('Isentropic efficiency must be greater than 0 and not more than 1, e.g. 0.75.');
-      if (!Number.isFinite(P2)) return err('Enter the new pressure.');
-      if (Math.abs(P2 - p.P) <= 1e-9 * p.P) return err('The new pressure is the same as the current pressure.');
-      const iso = engine.flashPS(f, P2, p.S, fmtMsg);
-      const comp = P2 > p.P;
-      const h2 = eta === 1 ? iso.H : comp ? p.H + (iso.H - p.H) / eta : p.H - eta * (p.H - iso.H);
-      out = eta === 1 ? iso : engine.flashPH(f, P2, h2, fmtMsg);
-      kind = comp ? 'Compressor' : 'Turbine';
-      desc = { k: 'S', P2, eta, T2s: iso.T, up: comp };
-      if (comp && p.phase === 6 && p.Q > 1e-6 && p.Q < 1 - 1e-6) warn.push({ k: 'wetIn', Q: p.Q });
-      if (!comp && p.phase !== 0 && p.phase !== 3 && out.phase === 6 && (f === 'Water' ? out.Q < 0.88 : p.phase !== 6 && out.Q < 1 - 1e-6)) warn.push({ k: 'wetOut', Q: out.Q });
-    } else if (step === 'H') {
-      if (!Number.isFinite(P2)) return err('Enter the new pressure.');
-      if (Math.abs(P2 - p.P) <= 1e-9 * p.P) return err('The new pressure is the same as the current pressure.');
-      out = engine.flashPH(f, P2, p.H, fmtMsg);
-      kind = P2 < p.P ? 'Valve' : 'Isenthalpic';
-      desc = { k: 'H', P2, up: P2 > p.P };
-    } else if (step === 'P') {
-      if (stepVals.mode === 'T') {
-        if (!Number.isFinite(stepVals.T2)) return err('Enter the new temperature.');
-        out = engine.flash(f, 'TP', stepVals.T2, p.P, fmtMsg);
-        desc = { k: 'PT', T2: stepVals.T2 };
-      } else {
-        out = engine.flash(f, 'PQ', p.P, stepVals.Q2, fmtMsg);
-        desc = { k: 'PQ', Q2: stepVals.Q2 };
-      }
-      kind = 'Heater / cooler';
-    } else if (step === 'T') {
-      if (!Number.isFinite(P2)) return err('Enter the new pressure.');
-      out = engine.flash(f, 'TP', p.T, P2, fmtMsg);
-      kind = 'Isothermal';
-      desc = { k: 'T', P2 };
+// One step from state c. Returns the new entry, or throws a FlashError with a message for the person.
+function computeStep(c, step, v) {
+  const f = c.fluid, p = c.props, warn = [], P2 = v.P2, bad = (m) => { throw new FlashError(m); };
+  const needP = () => { if (!Number.isFinite(P2)) bad('Enter the new pressure.'); if (Math.abs(P2 - p.P) <= 1e-9 * p.P) bad('The new pressure is the same as the current pressure.'); };
+  let out, kind, desc;
+  if (step === 'S') {
+    const eta = v.eta;
+    if (!(eta > 0 && eta <= 1)) bad('Isentropic efficiency must be greater than 0 and not more than 1, e.g. 0.75.');
+    needP();
+    const iso = engine.flashPS(f, P2, p.S, fmtMsg);
+    const comp = P2 > p.P;
+    const h2 = eta === 1 ? iso.H : comp ? p.H + (iso.H - p.H) / eta : p.H - eta * (p.H - iso.H);
+    out = eta === 1 ? iso : engine.flashPH(f, P2, h2, fmtMsg);
+    kind = comp ? 'Compressor' : 'Turbine';
+    desc = { k: 'S', P2, eta, T2s: iso.T, up: comp };
+    if (comp && p.phase === 6 && p.Q > 1e-6 && p.Q < 1 - 1e-6) warn.push({ k: 'wetIn', Q: p.Q });
+    if (!comp && p.phase !== 0 && p.phase !== 3 && out.phase === 6 && (f === 'Water' ? out.Q < 0.88 : p.phase !== 6 && out.Q < 1 - 1e-6)) warn.push({ k: 'wetOut', Q: out.Q });
+  } else if (step === 'H') {
+    needP();
+    out = engine.flashPH(f, P2, p.H, fmtMsg);
+    kind = P2 < p.P ? 'Valve' : 'Isenthalpic';
+    desc = { k: 'H', P2, up: P2 > p.P };
+  } else if (step === 'P') {
+    if (v.mode === 'T') {
+      if (!Number.isFinite(v.T2)) bad('Enter the new temperature.');
+      out = engine.flash(f, 'TP', v.T2, p.P, fmtMsg);
+      desc = { k: 'PT', T2: v.T2 };
+    } else {
+      out = engine.flash(f, 'PQ', p.P, v.Q2, fmtMsg);
+      desc = { k: 'PQ', Q2: v.Q2 };
     }
-    addState({ fluid: f, kind, desc, props: out, from: c.n, warn });
-  } catch (e) {
-    err(e instanceof FlashError ? e.message : 'Calculation failed: ' + (e && e.message ? e.message : e));
+    kind = 'Heater / cooler';
+  } else if (step === 'T') {
+    if (!Number.isFinite(P2)) bad('Enter the new pressure.');
+    out = engine.flash(f, 'TP', p.T, P2, fmtMsg);
+    kind = 'Isothermal';
+    desc = { k: 'T', P2 };
   }
+  return { fluid: f, kind, desc, props: out, from: c.n, warn };
+}
+const errText = (e) => e instanceof FlashError ? e.message : 'Calculation failed: ' + (e && e.message ? e.message : e);
+function runStep() {
+  let e;
+  try { e = computeStep(getE(cur), step, stepVals); }
+  catch (x) { $('sErr').textContent = errText(x); $('sErr').style.display = 'block'; return; }
+  addState(e);
 }
 function openStep(s) {
   const c = getE(cur);
@@ -593,15 +796,16 @@ function openStep(s) {
 function renderHistory() {
   $('histCount').textContent = hist.length ? `(${hist.length})` : '';
   if (!hist.length) { $('hist').innerHTML = '<tbody><tr><td class="muted" style="text-align:left;cursor:default">No states yet.</td></tr></tbody>'; return; }
-  const cols = [['T', 'T'], ['P', 'P'], ['H', 'H'], ['S', 'S'], ['D', 'D'], ['Q', 'Q']];
+  const cols = [['T', 'T'], ['P', 'P'], ['H', 'H'], ['S', 'S'], ['D', 'D'], ['Q', 'Q'], ['Flow', 'V']];
+  const uOf = (q) => q === 'V' ? volUnit() + ' actual' : unitLabel(q);
   let h = `<thead><tr><th title="Tick two rows to compare">Cmp</th><th>#</th><th>Fluid</th><th style="text-align:left">How</th><th>Phase</th>` +
-    cols.map(([n, q]) => `<th>${n}<span class="uu">${unitLabel(q)}</span></th>`).join('') + '<th></th></tr></thead><tbody>';
+    cols.map(([n, q]) => `<th>${n}<span class="uu">${uOf(q)}</span></th>`).join('') + '<th></th></tr></thead><tbody>';
   [...hist].reverse().forEach(e => {
     const p = e.props;
     h += `<tr data-row="${e.n}" class="${e.n === cur ? 'cur' : ''}"><td><input type="checkbox" data-cmp="${e.n}"${cmpSel.includes(e.n) ? ' checked' : ''}></td>
       <td class="n">${e.n}</td><td>${esc(e.fluid)}</td><td class="howc">${esc(howText(e))}</td><td><span class="pill ${p.phaseClass}">${p.phaseName}</span>${warnTexts(e).length ? `<span class="flag" title="${esc(warnTexts(e).join(' '))}">⚠</span>` : ''}</td>
       <td>${fmtNum(toDisp('T', p.T))}</td><td>${fmtNum(toDisp('P', p.P))}</td><td>${fmtNum(toDisp('H', p.H))}</td><td>${fmtNum(toDisp('S', p.S))}</td><td>${fmtNum(toDisp('D', p.D))}</td>
-      <td>${p.phase === 6 ? fmtNum(p.Q, 4) : '—'}</td><td><button class="btn x" data-del="${e.n}" title="Remove">✕</button></td></tr>`;
+      <td>${p.phase === 6 ? fmtNum(p.Q, 4) : '—'}</td><td>${fmtNum(volFlow(e))}</td><td><button class="btn x" data-del="${e.n}" title="Remove">✕</button></td></tr>`;
   });
   $('hist').innerHTML = h + '</tbody>';
 }
@@ -644,6 +848,7 @@ function renderCompare() {
   [['Temperature T', 'T'], ['Pressure P', 'P'], ['Enthalpy H', 'H'], ['Entropy S', 'S'], ['Internal energy U', 'U'], ['Density D', 'D']].forEach(([k, q]) => {
     t += `<tr><td class="k">${k}</td><td>${withU(q, a[q])}</td><td>${withU(q, b[q])}</td><td class="d">${fmtNum(dDisp(q, clean(b[q] - a[q], a[q])))} ${dUnit(q)}</td></tr>`;
   });
+  t += `<tr><td class="k">Actual flow</td><td id="cmpVA"></td><td id="cmpVB"></td><td class="d" id="cmpVD"></td></tr>`;
   t += `<tr><td class="k">Phase</td><td><span class="pill ${a.phaseClass}">${a.phaseName}</span></td><td><span class="pill ${b.phaseClass}">${b.phaseName}</span></td><td></td></tr></tbody></table>`;
   const dh = clean(b.H - a.H, a.H), rp = b.P / a.P;
   cmpDh = dh;
@@ -669,30 +874,413 @@ function renderCompare() {
   else if (Math.abs(rp - 1) <= 1e-6) note = 'Same pressure: Δh is the heat added or removed.';
   box.innerHTML = `<h2>Compare #${A.n} → #${B.n} <span class="muted" style="text-transform:none;letter-spacing:0;font-weight:400">${esc(A.fluid)}</span><span class="right"><button class="btn" id="cmpClear">Clear</button></span></h2>
     <div class="table-wrap">${t}</div>
-    <div class="cmp-flow">Mass flow ṁ <input type="number" step="any" id="cmpFlow" value="${cmpFlow.v}"><select id="cmpFlowU">${Object.keys(FLOWU).map(u => `<option${u === cmpFlow.u ? ' selected' : ''}>${u}</option>`).join('')}</select></div>
+    <div class="cmp-flow">Flow <input type="number" step="any" id="cmpFlow" value="${cmpFlow.v}"><select id="cmpFlowU">${flowOpts()}</select></div>
     <div class="tiles">${tiles.join('')}</div>${note ? `<div class="note">${note}</div>` : ''}`;
   $('cmpClear').onclick = () => { cmpSel = []; renderHistory(); renderCompare(); save(); };
-  $('cmpFlow').oninput = () => { cmpFlow.v = parseFloat($('cmpFlow').value); updPow(); save(); };
-  $('cmpFlowU').onchange = () => { cmpFlow.u = $('cmpFlowU').value; updPow(); save(); };
+  $('cmpFlow').oninput = () => setFlow(parseFloat($('cmpFlow').value), cmpFlow.u);
+  $('cmpFlowU').onchange = () => setFlow(cmpFlow.v, $('cmpFlowU').value);
   updPow();
 }
 function updPow() {
-  const kW = cmpFlow.v * FLOWU[cmpFlow.u] * cmpDh / 1000;
+  if (!$('cmpPow')) return;
+  const [A, B] = cmpSel.map(getE).sort((x, y) => x.n - y.n), va = volFlow(A), vb = volFlow(B);
+  if (document.activeElement !== $('cmpFlow')) $('cmpFlow').value = Number.isFinite(cmpFlow.v) ? cmpFlow.v : '';
+  $('cmpFlowU').value = cmpFlow.u;
+  $('cmpVA').textContent = `${fmtNum(va)} ${volUnit()}`; $('cmpVB').textContent = `${fmtNum(vb)} ${volUnit()}`; $('cmpVD').textContent = `${fmtNum(vb - va)} ${volUnit()}`;
+  const kW = massFlow(A.fluid) * cmpDh / 1000;
   const hp = units.T === '°F';
   $('cmpPow').textContent = fmtNum(Math.abs(hp ? kW / 0.7456999 : kW));
   $('cmpPowU').textContent = (hp ? 'hp' : 'kW') + (kW > 0 ? ' · into the fluid' : kW < 0 ? ' · out of the fluid' : '');
 }
 
+/* ───────── chart ───────── */
+let chart = { type: 'ph', hide: false }, chartPts = [];
+const domes = {}, tracks = new Map();
+const PHASE_COL = { liq: '#2563c9', vap: '#b86e00', tp: '#7046c8', sc: '#0a7f62', unk: '#c62f2f' };
+const PHASE_TXT = { liq: 'liquid', vap: 'gas or vapour', tp: 'two-phase or saturated', sc: 'supercritical', unk: 'unknown phase' };
+const absUnit = () => ({ 'kPa(g)': 'kPa(a)', 'bar(g)': 'bar(a)', 'psig': 'psia' }[units.P] || units.P);   // a log scale needs absolute pressure
+function trackOf(e) {
+  const a = e.from ? getE(e.from) : null;
+  if (!a || a.fluid !== e.fluid) return null;
+  if (!tracks.has(e.n)) {
+    const d = e.desc, how = d.k === 'S' ? (d.eta < 1 ? 'loss' : 'S') : d.k === 'H' || d.k === 'T' ? d.k : 'P';
+    tracks.set(e.n, { how, pts: engine.track(e.fluid, a.props, e.props, how) });
+  }
+  return tracks.get(e.n);
+}
+function niceTicks(lo, hi, n) {
+  const raw = (hi - lo) / n, m = 10 ** Math.floor(Math.log10(raw)), st = m * [1, 2, 5, 10].find(k => k * m >= raw * 0.999), out = [];
+  for (let v = Math.ceil(lo / st - 1e-9) * st; v <= hi + st * 1e-9; v += st) out.push(+v.toPrecision(10));
+  return out;
+}
+function chartSvg(type, f, list, curN, W, H) {
+  const inf = engine.info(f), dm = domes[f] ??= engine.dome(f), ph = type === 'ph';
+  const curve = [...dm.liq, ...(dm.crit ? [dm.crit] : []), ...[...dm.vap].reverse()];
+  const tr = list.map(trackOf), all = [...list.map(e => e.props), ...tr.flatMap(t => t ? t.pts : [])];
+  const xq = ph ? 'H' : 'S', yq = ph ? 'P' : 'T';
+  let lo, hi;
+  const Plo = Math.min(Math.max((inf.Pt || 0) * 0.6, inf.Pc / 400), ...all.map(p => p.P * 0.55));
+  if (ph) { lo = Plo; hi = Math.max(inf.Pc * 1.9, ...all.map(p => p.P * 1.5)); }
+  else {
+    const vis = curve.filter(p => p.P >= Plo).map(p => p.T);
+    lo = Math.min(...vis, ...all.map(p => p.T)); hi = Math.max(inf.Tc, ...all.map(p => p.T));
+    const d = (hi - lo) * 0.07; lo -= d; hi += d;
+  }
+  const xs = [...curve.filter(p => p[yq] >= lo), ...all].map(p => p[xq]);
+  let x0 = Math.min(...xs), x1 = Math.max(...xs); const dx = (x1 - x0 || 1) * 0.06; x0 -= dx; x1 += dx;
+  const m = { l: 64, r: 14, t: 14, b: 46 }, g = Math.log;
+  const X = (v) => m.l + (v - x0) / (x1 - x0) * (W - m.l - m.r);
+  const Y = (v) => H - m.b - (ph ? (g(v) - g(lo)) / (g(hi) - g(lo)) : (v - lo) / (hi - lo)) * (H - m.t - m.b);
+  const n1 = (v) => v.toFixed(1), at = (p) => `${n1(X(p[xq]))} ${n1(Y(p[yq]))}`, path = (ps) => 'M' + ps.map(at).join('L');
+  const lab = (v) => Math.abs(v) >= 1e6 || (v !== 0 && Math.abs(v) < 1e-3) ? v.toExponential(0) : String(v);
+  let s = '', yt = [];
+  if (ph) {
+    const k = UNITS.P[absUnit()][0], a = Math.log10(lo * k), b = Math.log10(hi * k), every = b - a > 8 ? 2 : 1;
+    for (let e = Math.floor(a); e <= b; e++) for (const q of b - a < 3.2 ? [1, 2, 5] : [1]) { const v = +(q * 10 ** e).toPrecision(3); if (v >= lo * k && v <= hi * k && e % every === 0) yt.push([v / k, lab(v)]); }
+  } else yt = niceTicks(toDisp('T', lo), toDisp('T', hi), 6).map(v => [fromDisp('T', v), lab(v)]);
+  for (const [v, l] of yt) s += `<path d="M${m.l} ${n1(Y(v))}H${W - m.r}" stroke="#e3e8f1"/><text x="${m.l - 8}" y="${n1(Y(v) + 4)}" text-anchor="end" font-size="12" fill="#5d6782">${l}</text>`;
+  for (const v of niceTicks(toDisp(xq, x0), toDisp(xq, x1), W < 520 ? 4 : 8)) { const x = n1(X(fromDisp(xq, v))); s += `<path d="M${x} ${m.t}V${H - m.b}" stroke="#e3e8f1"/><text x="${x}" y="${H - m.b + 18}" text-anchor="middle" font-size="12" fill="#5d6782">${lab(v)}</text>`; }
+  const id = 'c' + (chartSvg.i = (chartSvg.i || 0) + 1);
+  s = `<defs><clipPath id="${id}"><rect x="${m.l}" y="${m.t}" width="${W - m.l - m.r}" height="${H - m.t - m.b}"/></clipPath></defs>${s}
+    <g clip-path="url(#${id})">${curve.length > 2 ? `<path d="${path(curve)}V${H + 50}H${n1(X(curve[0][xq]))}z" fill="#2563c9" fill-opacity=".07"/><path d="${path(curve)}" fill="none" stroke="#8fa3c4" stroke-width="2.5" stroke-linejoin="round"/>` : ''}`;
+  const pts = list.map(e => ({ e, x: X(e.props[xq]), y: Y(e.props[yq]) }));
+  // name the two-phase region if there is room for the text
+  if (curve.length > 2) {
+    const ym = ph ? Math.sqrt(Math.max(lo, inf.Pt || lo) * inf.Pc) : (Math.max(lo, inf.Tt || lo) + inf.Tc) / 2, near = (arr) => arr.reduce((p, q) => Math.abs((ph ? g(q[yq] / ym) : q[yq] - ym)) < Math.abs((ph ? g(p[yq] / ym) : p[yq] - ym)) ? q : p);
+    const l = near(dm.liq), v = near(dm.vap), cx = (X(l[xq]) + X(v[xq])) / 2, cy = Y(ym);
+    if (X(v[xq]) - X(l[xq]) > 130 && pts.every(p => Math.abs(p.x - cx) > 62 || Math.abs(p.y - cy) > 24) && tr.every(t => !t || t.pts.every(p => Math.abs(X(p[xq]) - cx) > 42 || Math.abs(Y(p[yq]) - cy) > 14))) s += `<text x="${n1(cx)}" y="${n1(cy)}" text-anchor="middle" font-size="13" fill="#5d6782">Two-phase</text>`;
+  }
+  let dash = false;
+  tr.forEach(t => {
+    if (!t) return;
+    if (t.how === 'loss') dash = true;
+    s += `<path d="${path(t.pts)}" fill="none" stroke="#1b2233" stroke-width="2" stroke-linejoin="round"${t.how === 'loss' ? ' stroke-dasharray="6 5"' : ''}/>`;
+    // arrow half way along the drawn length
+    const q = t.pts.map(p => [X(p[xq]), Y(p[yq])]), L = q.slice(1).map((p, i) => Math.hypot(p[0] - q[i][0], p[1] - q[i][1])), tot = L.reduce((a, b) => a + b, 0);
+    if (tot > 46) { let i = 0, k = tot / 2; while (k > L[i]) k -= L[i++]; const u = k / L[i], ax = q[i][0] + (q[i + 1][0] - q[i][0]) * u, ay = q[i][1] + (q[i + 1][1] - q[i][1]) * u; s += `<path d="M7 0L-6 -5.5V5.5z" fill="#1b2233" transform="translate(${n1(ax)} ${n1(ay)}) rotate(${n1(Math.atan2(q[i + 1][1] - q[i][1], q[i + 1][0] - q[i][0]) * 180 / Math.PI)})"/>`; }
+  });
+  s += '</g>';
+  [...pts].sort((a, b) => (a.e.n === curN) - (b.e.n === curN)).forEach(({ e, x, y }) => {
+    s += `<g class="pt" data-n="${e.n}" transform="translate(${n1(x)} ${n1(y)})">${e.n === curN ? `<circle r="15" fill="none" stroke="${PHASE_COL[e.props.phaseClass]}" stroke-width="2"/>` : ''}<circle r="11" fill="${PHASE_COL[e.props.phaseClass]}" stroke="#fff" stroke-width="1.5"/><text y="4" text-anchor="middle" font-size="${e.n > 99 ? 9 : 11.5}" font-weight="700" fill="#fff">${e.n}</text></g>`;
+  });
+  s += `<path d="M${m.l} ${m.t}V${H - m.b}H${W - m.r}" fill="none" stroke="#5d6782" stroke-width="1.2"/>
+    <text x="${W - m.r}" y="${H - 6}" text-anchor="end" font-size="12.5" fill="#5d6782">${ph ? `Enthalpy, ${unitLabel('H')}` : `Entropy, ${unitLabel('S')}`}</text>
+    <text transform="translate(13 ${m.t}) rotate(-90)" text-anchor="end" font-size="12.5" fill="#5d6782">${ph ? `Pressure, ${absUnit()}, log scale` : `Temperature, ${unitLabel('T')}`}</text>`;
+  const alt = `${ph ? 'Pressure–enthalpy' : 'Temperature–entropy'} chart of ${esc(f)} with its saturation curve and ${list.length} state${list.length === 1 ? '' : 's'}.`;
+  return { svg: `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${alt}">${s}</svg>`, pts, dash, used: [...new Set(list.map(e => e.props.phaseClass))] };
+}
+function renderChart() {
+  const list = hist.filter(e => e.fluid === fluid).slice(-30), more = hist.filter(e => e.fluid === fluid).length - list.length;
+  $('chartFluid').textContent = fluid; $('chartHide').textContent = chart.hide ? 'Show' : 'Hide';
+  $('chartSeg').style.display = chart.hide ? 'none' : ''; $('chartBody').style.display = chart.hide ? 'none' : 'block'; $('tip').style.display = 'none';
+  document.querySelectorAll('[data-chart]').forEach(b => { b.classList.toggle('active', b.dataset.chart === chart.type); b.setAttribute('aria-pressed', b.dataset.chart === chart.type); });
+  if (chart.hide) return;
+  try {
+    const W = Math.max(280, Math.round($('chart').clientWidth)), r = chartSvg(chart.type, fluid, list, cur, W, W < 520 ? 330 : 400);
+    $('chart').innerHTML = r.svg; chartPts = r.pts;
+    $('chartLg').innerHTML = r.used.map(k => `<span><i style="background:${PHASE_COL[k]}"></i>${PHASE_TXT[k]}</span>`).join('') + (r.dash ? '<span>Dashed: compressor or turbine with losses, only the ends are calculated</span>' : '') + (more > 0 ? `<span>Last 30 of ${more + 30} states shown</span>` : '');
+  } catch (e) { console.error(e); $('chart').innerHTML = '<div class="muted">The chart could not be drawn for this fluid.</div>'; chartPts = []; }
+}
+function chartNear(ev) {
+  const b = $('chart').getBoundingClientRect(), svg = $('chart').querySelector('svg'); if (!svg) return null;
+  const k = svg.viewBox.baseVal.width / b.width, x = (ev.clientX - b.left) * k, y = (ev.clientY - b.top) * k;
+  let best = null, d = 22;
+  for (const p of chartPts) { const q = Math.hypot(p.x - x, p.y - y); if (q < d || (q === d && p.e.n === cur)) { d = q; best = p; } }
+  return best && { ...best, k };
+}
+function chartTip(ev) {
+  const p = chartNear(ev), t = $('tip');
+  if (!p) { t.style.display = 'none'; return; }
+  const q = p.e.props;
+  t.innerHTML = `<b>#${p.e.n}</b> ${q.phaseName}<br>${withU('T', q.T)}, ${withU('P', q.P)}<br>H ${withU('H', q.H)}<br>S ${withU('S', q.S)}`;
+  t.style.display = 'block';
+  const w = $('chart').clientWidth, x = p.x / p.k;
+  t.style.left = Math.max(0, Math.min(w - t.offsetWidth, x + (x > w / 2 ? -t.offsetWidth - 20 : 20))) + 'px'; t.style.top = Math.max(0, p.y / p.k - 34) + 'px';
+}
+
+/* ───────── which states to share or print ───────── */
+const LINK_MAX = 60;
+function chainOf(n) { const out = []; for (let e = getE(n); e && !out.includes(e); e = e.from ? getE(e.from) : null) out.unshift(e); return out.sort((a, b) => a.n - b.n); }
+const scopeList = (all) => all ? hist.slice(-LINK_MAX) : chainOf(cur);
+function scopeHtml() {
+  const c = chainOf(cur).length, a = Math.min(hist.length, LINK_MAX);
+  if (c === hist.length) return '';
+  return `<div class="field"><label class="rad"><input type="radio" name="scope" value="chain" checked> ${c === 1 ? `Only state #${cur}` : `State #${cur} and the steps that lead to it (${c} states)`}</label>
+    <label class="rad"><input type="radio" name="scope" value="all"> ${a < hist.length ? `The last ${a} states` : `All ${a} states`} in the history</label></div>`;
+}
+const scopeAll = () => { const r = $('mBox').querySelector('input[name=scope]:checked'); return r ? r.value === 'all' : false; };
+let modalBack = null;
+function openModal(html) { modalBack = document.activeElement; $('mBox').innerHTML = html; $('modal').classList.add('open'); const f = $('mBox').querySelector('input,textarea,button'); if (f) f.focus(); }
+function closeModal() { $('modal').classList.remove('open'); if (modalBack && modalBack.focus) modalBack.focus(); }
+
+/* ───────── shared link: #v1&f=fluids&u=units&w=flow&c=current&n=numbers&t=chart&s=states, all values in SI ───────── */
+const UQ = ['T', 'P', 'H', 'S', 'D', 'mu'], num12 = (v) => String(+(+v).toPrecision(12));
+const encF = (f) => encodeURIComponent(f).replace(/[()'!*~]/g, c => '%' + c.charCodeAt(0).toString(16).toUpperCase());
+function linkFor(list) {
+  const fl = [...new Set(list.map(e => e.fluid))], pos = new Map(list.map((e, i) => [e.n, i + 1]));
+  const st = list.map((e, i) => {
+    const d = e.desc, from = pos.get(e.from), k = fl.indexOf(e.fluid);
+    if (d.k === 'flash') return [`${d.pair}.${k}`, num12(d.a), num12(d.b)];
+    if (!from || from > i) return [`PH.${k}`, num12(e.props.P), num12(e.props.H)];      // the state it came from was removed
+    return { S: () => ['S', from, num12(d.P2), num12(d.eta)], H: () => ['H', from, num12(d.P2)], T: () => ['T', from, num12(d.P2)], PT: () => ['PT', from, num12(d.T2)], PQ: () => ['PQ', from, num12(d.Q2)] }[d.k]();
+  });
+  const u = PRESETS[preset] ? preset : 'c.' + UQ.map(q => Object.keys(UNITS[q]).indexOf(units[q])).join('.');
+  const w = Number.isFinite(cmpFlow.v) ? `&w=${num12(cmpFlow.v)}_${Object.keys(FLOWU).indexOf(cmpFlow.u)}` : '';
+  const plain = list.every((e, i) => e.n === i + 1);
+  return `${location.origin}${location.pathname}#v1&f=${fl.map(encF).join(',')}&u=${u}${w}&c=${pos.get(cur) || list.length}${plain ? '' : '&n=' + list.map(e => e.n).join('_')}&t=${chart.type}&s=${st.map(x => x.join('_')).join('__')}`;
+}
+function openLink(hash) {
+  const bad = (m) => { throw new Error('Shared link: ' + m); }, q = {};
+  hash.slice(1).split('&').slice(1).forEach(x => { const i = x.indexOf('='); if (i > 0) q[x.slice(0, i)] = x.slice(i + 1); });
+  const known = engine.fluids(), fl = (q.f || '').split(',').map(decodeURIComponent);
+  if (!fl.length || !fl.every(f => known.includes(f))) bad('unknown fluid');
+  const n = (x) => { const v = x === undefined || x === '' ? NaN : Number(x); if (!Number.isFinite(v)) bad('a value is missing'); return v; };
+  if (Object.keys(PRESETS).includes(q.u)) { units = { ...PRESETS[q.u] }; preset = q.u; }
+  else if (/^c(\.\d+){6}$/.test(q.u || '')) { const ix = q.u.split('.').slice(1), g = {}; UQ.forEach((k, i) => { g[k] = Object.keys(UNITS[k])[+ix[i]]; }); if (!UQ.every(k => g[k])) bad('units'); units = g; preset = 'custom'; }
+  if (q.w) { const [v, i] = q.w.split('_'), u = Object.keys(FLOWU)[+i]; if (u && Number.isFinite(Number(v))) cmpFlow = { v: Number(v), u }; }
+  if (q.t === 'ph' || q.t === 'ts') chart = { type: q.t, hide: false };
+  const parts = (q.s || '').split('__'), nums = q.n ? q.n.split('_').map(Number) : parts.map((_, i) => i + 1);
+  if (!q.s || parts.length > LINK_MAX || nums.length !== parts.length || !nums.every((v, i) => Number.isInteger(v) && v > (i ? nums[i - 1] : 0))) bad('states');
+  parts.forEach((p, i) => {
+    const t = p.split('_'), fm = /^([A-Za-z]+)\.(\d+)$/.exec(t[0]);
+    let e;
+    if (fm) {
+      const f = fl[+fm[2]]; if (!f || !Object.keys(FLASH_PAIRS).includes(fm[1])) bad('flash type');
+      const a = n(t[1]), b = n(t[2]);
+      e = { fluid: f, kind: 'Flash', props: engine.flash(f, fm[1], a, b, fmtMsg), desc: { k: 'flash', pair: fm[1], a, b } };
+    } else {
+      const from = hist[n(t[1]) - 1], v = n(t[2]); if (!from) bad('step');
+      if (t[0] === 'S') e = computeStep(from, 'S', { P2: v, eta: n(t[3]) });
+      else if (t[0] === 'H' || t[0] === 'T') e = computeStep(from, t[0], { P2: v });
+      else if (t[0] === 'PT') e = computeStep(from, 'P', { mode: 'T', T2: v });
+      else if (t[0] === 'PQ') e = computeStep(from, 'P', { mode: 'Q', Q2: v });
+      else bad('step type');
+    }
+    e.n = nums[i]; hist.push(e);
+  });
+  seq = nums[nums.length - 1]; cur = (hist[+q.c - 1] || hist[hist.length - 1]).n; fluid = getE(cur).fluid;
+}
+function showShared(bad, hasOwn) {
+  $('sharedMsg').textContent = bad ? 'This shared link is damaged or incomplete, so it could not be opened.' : 'You opened a shared calculation. Your own history is not changed.';
+  $('sharedClose').textContent = bad ? 'Close' : hasOwn ? 'Go to my own history' : 'Start a new calculation';
+  $('shared').style.display = 'flex';
+  $('sharedClose').onclick = () => { try { sessionStorage.removeItem(LINK_KEY); } catch (e) {} history.replaceState(null, '', location.pathname); if (bad) $('shared').style.display = 'none'; else location.reload(); };
+}
+function shareWindow() {
+  if (cur === null) return toast('Calculate a state first.');
+  openModal(`<h2 id="mTitle">Share this calculation</h2>${scopeHtml()}
+    <div class="field"><label class="lab" for="mLink">Link</label><textarea id="mLink" rows="4" readonly></textarea>
+    <div class="hint">It holds the fluid, units, flow and inputs shown above. The other person can change them without changing yours.</div></div>
+    <div class="btns"><button class="btn primary" id="mCopy">Copy link</button><button class="btn" id="mClose">Close</button></div>`);
+  const upd = () => { $('mLink').value = linkFor(scopeList(scopeAll())); };
+  upd(); $('mBox').querySelectorAll('input[name=scope]').forEach(r => r.onchange = upd);
+  $('mLink').onfocus = () => $('mLink').select();
+  $('mClose').onclick = closeModal;
+  $('mCopy').onclick = async () => { const ok = await copyText($('mLink').value); if (ok) { closeModal(); toast('Link copied.'); } else { $('mLink').focus(); toast('Copy was blocked. Copy the selected link yourself.'); } };
+}
+
+/* ───────── printable sheet ───────── */
+const SHEET_KEY = 'engcalc-flash-sheet';
+function sheetHtml(list, o) {
+  const c = getE(cur) || list[list.length - 1], fl = [...new Set(list.map(e => e.fluid))], inf = engine.info(c.fluid), now = new Date();
+  const date = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  const v = (q) => (e) => fmtNum(toDisp(q, e.props[q])), one = (q) => (e) => e.props.phase === 6 ? '—' : fmtNum(toDisp(q, e.props[q]));
+  const prev = (e) => { const a = e.from ? getE(e.from) : null; return a && a.fluid === e.fluid ? a : null; };
+  const hp = units.T === '°F', dh = (e) => { const a = prev(e); return a ? clean(e.props.H - a.props.H, a.props.H) : NaN; };
+  const rows = [
+    ['Phase', '', e => e.props.phaseName.replace(/ \(.*/, '')], ['Temperature', unitLabel('T'), v('T')], ['Pressure', unitLabel('P'), v('P')], ['Density', unitLabel('D'), v('D')],
+    ['Enthalpy', unitLabel('H'), v('H')], ['Entropy', unitLabel('S'), v('S')], ['Internal energy', unitLabel('U'), v('U')], ['Vapour quality', '', e => e.props.phase === 6 ? fmtNum(e.props.Q, 4) : '—'],
+    ['Saturation temperature', unitLabel('T'), v('Tsat')], ['Cp', unitLabel('Cp'), one('Cp')], ['Cp/Cv', '', one('gamma')], ['Compressibility Z', '', one('Z')], ['Viscosity', unitLabel('mu'), one('mu')],
+    ['Thermal conductivity', unitLabel('k'), one('k')], ['Speed of sound', unitLabel('a'), one('a')], ['Actual flow', volUnit(), e => fmtNum(volFlow(e))],
+    ['Δh from previous state', unitLabel('H'), e => fmtNum(dDisp('H', dh(e)))], ['Power or duty', hp ? 'hp' : 'kW', e => fmtNum(massFlow(e.fluid) * dh(e) / (hp ? 745.6999 : 1000))],
+  ];
+  let res = '';
+  for (let i = 0; i < list.length; i += 6) {
+    const part = list.slice(i, i + 6);
+    res += `<table class="res"><thead><tr><th>State</th><th>Unit</th>${part.map(e => `<th>#${e.n}${fl.length > 1 ? '<br>' + esc(e.fluid) : ''}</th>`).join('')}</tr></thead><tbody>${rows.map(([k, u, f]) => { const t = part.map(f); return t.every(x => x === '—') ? '' : `<tr><td>${k}</td><td>${u}</td>${t.map(x => `<td>${x}</td>`).join('')}</tr>`; }).join('')}</tbody></table>`;
+  }
+  const kinds = new Set(list.map(e => e.desc.k)), warn = list.flatMap(e => warnTexts(e).map(w => `#${e.n}: ${w}`));
+  const method = [`Properties: CoolProp ${esc($('cpVer').textContent)}, Helmholtz energy equations of state (HEOS), pure and pseudo-pure fluids. Enthalpy and entropy use CoolProp's reference state, so compare differences only.`];
+  if (list.some(e => e.desc.k === 'S')) method.push('Compressor or pump: h₂ = h₁ + (h₂ₛ − h₁) / ηₛ. Turbine or expander: h₂ = h₁ − ηₛ (h₁ − h₂ₛ), where h₂ₛ is the enthalpy at the outlet pressure and the inlet entropy. Machines are adiabatic.');
+  if (kinds.has('H')) method.push('Valve or choke: constant enthalpy.');
+  if (kinds.has('PT') || kinds.has('PQ')) method.push('Heater or cooler: constant pressure, duty = mass flow × Δh.');
+  if (kinds.has('T')) method.push('Constant temperature step: end states only. Δh is not the work or the heat of the step.');
+  method.push('Actual flow = mass flow / density. Sm³/h at 15 °C and 101.325 kPa(a), MMSCFD at 60 °F and 14.696 psia, ideal gas volume.');
+  method.push('Screening and study tool. Results are not a substitute for a validated process simulator or for a check by a qualified engineer.');
+  const same = list.filter(e => e.fluid === c.fluid).slice(-30);
+  return { date, fluid: c.fluid, html: `<h1>${esc(o.title || 'Fluid property calculation')}</h1>
+    <table class="meta"><tr><td>Fluid</td><td>${fl.map(f => esc(fluidLabel(f))).join(', ')}${fl.length === 1 ? `, ${fmtNum(inf.M * 1000, 5)} kg/kmol` : ''}</td><td>Date</td><td>${date}</td></tr>
+    <tr><td>Project or reference</td><td>${esc(o.ref || '')}</td><td>Prepared by</td><td>${esc(o.by || '')}</td></tr>
+    <tr><td>Flow</td><td>${fmtNum(cmpFlow.v)} ${cmpFlow.u}${FLOWU[cmpFlow.u].n && fl.length === 1 ? ` (${fmtNum(massFlow(c.fluid) * 3600)} kg/h)` : ''}</td><td>Checked by</td><td></td></tr>
+    ${o.notes ? `<tr><td>Notes</td><td colspan="3">${esc(o.notes).replace(/\n/g, '<br>')}</td></tr>` : ''}</table>
+    <h2>Inputs</h2><table>${list.map(e => `<tr><td style="width:9%"><b>#${e.n}</b></td><td>${esc(howText(e))}</td></tr>`).join('')}</table>
+    <h2>Results</h2>${res}${warn.length ? `<p><b>Warnings.</b> ${warn.map(esc).join(' ')}</p>` : ''}
+    <h2>${chart.type === 'ph' ? 'Pressure–enthalpy' : 'Temperature–entropy'} chart${fl.length > 1 ? `, ${esc(c.fluid)}` : ''}</h2>${chartSvg(chart.type, c.fluid, same, null, 760, 188).svg}
+    <h2>Method and limits</h2><div class="m"><p>${method.join(' ')}</p>
+    <p>Fluid Property Flash Calculator by Johann Cruz, version ${APP_VERSION}. Open this calculation again: <span class="lk">${esc(linkFor(list))}</span></p></div>` };
+}
+function printWindow() {
+  if (cur === null) return toast('Calculate a state first.');
+  let o = {}; try { o = JSON.parse(localStorage.getItem(SHEET_KEY)) || {}; } catch (e) {}
+  const f = (id, l, val, ph) => `<div class="field"><label class="lab" for="${id}">${l}</label><input type="text" id="${id}" value="${esc(val || '')}" placeholder="${ph || ''}" autocomplete="off"></div>`;
+  openModal(`<h2 id="mTitle">Print or save as PDF</h2>${scopeHtml()}${f('mT', 'Title', '', 'Fluid property calculation')}<div class="row2">${f('mR', 'Project or reference', o.ref)}${f('mB', 'Prepared by', o.by)}</div>
+    <div class="field"><label class="lab" for="mN">Notes</label><textarea id="mN" rows="2"></textarea></div>
+    <div class="btns"><button class="btn primary" id="mGo">Print</button><button class="btn" id="mClose">Cancel</button></div>
+    <div class="hint">To get a PDF, choose “Save as PDF” in the print window. All fields are optional.</div>`);
+  $('mClose').onclick = closeModal;
+  $('mGo').onclick = () => {
+    const w = { title: $('mT').value.trim(), ref: $('mR').value.trim(), by: $('mB').value.trim(), notes: $('mN').value.trim() };
+    try { localStorage.setItem(SHEET_KEY, JSON.stringify({ ref: w.ref, by: w.by })); } catch (e) {}
+    const s = sheetHtml(scopeList(scopeAll()), w);
+    $('sheet').innerHTML = s.html; closeModal();
+    if (typeof window.print !== 'function') return toast('This browser cannot print. Open the page in Chrome, Edge, Firefox or Safari.');
+    const t = document.title; document.title = `${(w.title || 'Fluid property calculation').replace(/[\\/:*?"<>|]/g, ' ')} ${s.fluid} ${s.date}`;
+    const back = () => { document.title = t; removeEventListener('afterprint', back); };
+    addEventListener('afterprint', back);
+    setTimeout(() => window.print(), 60);
+  };
+}
+
+/* ───────── property table ───────── */
+const T_P = { 'Pa(a)': [1e5, 5e6, 1e5], 'kPa(a)': [100, 5000, 100], 'kPa(g)': [0, 5000, 100], 'bar(a)': [1, 50, 1], 'bar(g)': [0, 50, 1], 'MPa(a)': [0.1, 5, 0.1], 'psia': [15, 750, 15], 'psig': [0, 750, 15] };
+const T_T = { 'K': [280, 380, 5], '°C': [0, 100, 5], '°F': [30, 210, 10] };
+const T_MAX = 1000;
+let tf = { mode: 'P', edited: false, T: '', P: '' }, tbl = null;
+const tVar = () => tf.mode === 'P' || tf.mode === 'satP' ? 'P' : 'T', tSat = () => tf.mode.startsWith('sat');
+function tDefaults() {
+  const q = tVar(), c = cur !== null ? getE(cur) : null, inf = engine.info(fluid), r = (v) => +v.toPrecision(7);
+  let [a, b, st] = (q === 'P' ? T_P : T_T)[units[q]];
+  if (tSat()) {
+    // the usual range where it fits this fluid, otherwise a round range inside its two-phase region
+    const hi = toDisp(q, q === 'P' ? inf.Pc * 0.95 : inf.Tc - 1), lo = toDisp(q, q === 'P' ? Math.max(inf.Pt || 0, Math.min(1e5, inf.Pc / 40)) : Math.max(inf.Tt || 0, inf.Tmin || 0, inf.Tc * 0.6));
+    const a1 = r(Math.max(a, Math.ceil(Math.max(inf.Pt || 0, 0) * UNITS.P[units.P][0] / st) * st)), b1 = r(Math.min(b, Math.floor(hi / st) * st));
+    if (q === 'P' && (b1 - a1) / st >= 15) { a = a1; b = b1; }
+    else { const t = niceTicks(lo, hi, 20); a = t[0]; b = t[t.length - 1]; st = r(t[1] - t[0]); }
+  }
+  const other = q === 'P' ? 'T' : 'P', x = c && c.fluid === fluid ? c.props[other] : DEF[other];
+  return [a, b, st, r(toDisp(other, x))];
+}
+const tIds = ['tFrom', 'tTo', 'tStep', 'tFix'];
+function renderTableForm() {
+  const q = tVar(), o = q === 'P' ? 'T' : 'P';
+  $('tFluid').textContent = fluid; $('tMode').value = tf.mode; $('tFixBox').style.display = tSat() ? 'none' : '';
+  $('tFromL').textContent = `From [${unitLabel(q)}]`; $('tToL').textContent = `To [${unitLabel(q)}]`; $('tStepL').textContent = `Step [${dUnit(q)}]`; $('tFixL').textContent = `${o === 'T' ? 'Temperature' : 'Pressure'} [${unitLabel(o)}]`;
+  if (!tf.edited) tDefaults().forEach((v, i) => { $(tIds[i]).value = v; });
+  else if (tf.T !== units.T || tf.P !== units.P) {
+    // the person typed a range: convert it to the new units
+    const conv = (k, was, v, diff) => { const [f1, o1] = UNITS[k][was], [f2, o2] = UNITS[k][units[k]]; return diff ? v / f1 * f2 : (v - o1) / f1 * f2 + o2; };
+    [[q], [q], [q, 1], [o]].forEach(([k, d], i) => { const v = parseFloat($(tIds[i]).value); if (Number.isFinite(v)) $(tIds[i]).value = +conv(k, tf[k], v, d).toPrecision(7); });
+  }
+  tf.T = units.T; tf.P = units.P;
+}
+function makeTable() {
+  const err = (m) => { $('tErr').textContent = m; $('tErr').style.display = 'block'; }, q = tVar(), o = q === 'P' ? 'T' : 'P', sat = tSat();
+  $('tErr').style.display = 'none';
+  const [a, b, st0, fx] = tIds.map(i => parseFloat($(i).value)), st = Math.abs(st0);
+  if (![a, b, st].every(Number.isFinite) || (!sat && !Number.isFinite(fx))) return err('Fill in every box with a number.');
+  if (!(st > 0)) return err('The step must be more than zero.');
+  const n = Math.floor(Math.abs(b - a) / st + 1e-6) + 1;
+  if (n > T_MAX) return err(`This makes ${n.toLocaleString('en-US')} rows. The limit is ${T_MAX.toLocaleString('en-US')}. Use a larger step.`);
+  const up = b >= a, fix = sat ? NaN : fromDisp(o, fx), rows = [];
+  const go = (f) => { try { return f(); } catch (e) { return { msg: errText(e) }; } };
+  for (let i = 0; i < n; i++) {
+    const v = fromDisp(q, +(a + (up ? 1 : -1) * st * i).toPrecision(12));
+    if (sat) {
+      const pair = q === 'P' ? 'PQ' : 'TQ', L = go(() => engine.flash(fluid, pair, v, 0, fmtMsg)), V = L.msg ? L : go(() => engine.flash(fluid, pair, v, 1, fmtMsg));
+      rows.push(L.msg || V.msg ? { v, msg: L.msg || V.msg } : { v, L, V });
+    } else {
+      const p = go(() => q === 'P' ? engine.flash(fluid, 'TP', fix, v, fmtMsg) : engine.flash(fluid, 'TP', v, fix, fmtMsg));
+      if (p.msg && /on the saturation line/.test(p.msg)) continue;      // the saturated rows below take its place
+      rows.push(p.msg ? { v, msg: p.msg } : { v, p });
+    }
+  }
+  if (!sat) {
+    // where the range crosses saturation, add saturated liquid and saturated vapour: the values jump there
+    const s = [0, 1].map(Q => go(() => q === 'P' ? engine.flash(fluid, 'TQ', fix, Q, fmtMsg) : engine.flash(fluid, 'PQ', fix, Q, fmtMsg)));
+    const lo = Math.min(fromDisp(q, a), fromDisp(q, b)), hi = Math.max(fromDisp(q, a), fromDisp(q, b));
+    if (s.every(x => !x.msg && x[q] >= lo && x[q] <= hi)) {
+      const liqFirst = (q === 'T') === up, two = liqFirst ? s : [s[1], s[0]];
+      const at = rows.findIndex(r => up ? r.v > two[0][q] : r.v < two[0][q]), at2 = rows.findIndex(r => up ? r.v > two[1][q] : r.v < two[1][q]);
+      rows.splice(at2 < 0 ? rows.length : at2, 0, { v: two[1][q], p: two[1], sat: true });
+      rows.splice(at < 0 ? rows.length - 1 : at, 0, { v: two[0][q], p: two[0], sat: true });
+    }
+  }
+  tbl = { mode: tf.mode, q, o, sat, fluid, fix, rows, pure: engine.info(fluid).pure };
+  renderTable();
+}
+function tableData() {
+  const t = tbl, cols = [], add = (h, u, f, left) => cols.push({ h, u, f, left });
+  const val = (k, w) => (r, fm) => { const p = w ? r[w] : r.p; return p.phase === 6 && TWO_UNDEF.has(k) && !Number.isFinite(p[k]) ? fm(NaN) : fm(toDisp(k, p[k])); };
+  const NAME = { T: 'T', P: 'P', D: 'Density', H: 'Enthalpy', S: 'Entropy', Cp: 'Cp', Cv: 'Cv', Z: 'Z', mu: 'Viscosity', k: 'Conductivity', a: 'Speed of sound' }, uq = (k) => k === 'Cv' ? 'Cp' : k;
+  add(NAME[t.q], unitLabel(t.q), (r, fm) => fm(toDisp(t.q, r.v)));
+  if (t.sat) {
+    if (t.pure) add(NAME[t.o], unitLabel(t.o), val(t.o, 'L')); else { add(`${NAME[t.o]} bubble`, unitLabel(t.o), val(t.o, 'L')); add(`${NAME[t.o]} dew`, unitLabel(t.o), val(t.o, 'V')); }
+    for (const k of ['D', 'H', 'S']) { add(NAME[k] + ' liquid', unitLabel(k), val(k, 'L')); add(NAME[k] + ' vapour', unitLabel(k), val(k, 'V')); if (k === 'H') add('Latent heat', unitLabel('H'), (r, fm) => fm(toDisp('H', r.V.H - r.L.H))); }
+  } else {
+    for (const k of ['D', 'H', 'S', 'Cp', 'Cv', 'Z', 'mu', 'k', 'a']) add(NAME[k], unitLabel(uq(k)).replace('–', ''), (r, fm) => { const p = r.p; return fm(p.phase === 6 && k === 'Z' ? NaN : toDisp(uq(k) === 'Cp' ? 'Cp' : k, p[k])); });
+    add('Phase', '', (r) => r.p.phaseName, true);
+  }
+  const title = `${t.fluid}${t.sat ? ', saturated' : ` at ${withU(t.o, t.fix)}`}`;
+  return { cols, title };
+}
+function renderTable() {
+  $('tBox').style.display = tbl ? 'block' : 'none';
+  if (!tbl) { $('tInfo').textContent = ''; return; }
+  const { cols, title } = tableData(), bad = tbl.rows.filter(r => r.msg).length;
+  $('tInfo').textContent = `${title}, ${tbl.rows.length} rows${bad ? `, ${bad} without a result` : ''}`;
+  $('tOut').innerHTML = `<thead><tr>${cols.map(c => `<th${c.left ? ' class="l"' : ''}>${c.h}<span>${c.u}&nbsp;</span></th>`).join('')}</tr></thead><tbody>${tbl.rows.map(r => r.msg
+    ? `<tr class="no"><td>${fmtNum(toDisp(tbl.q, r.v))}</td><td class="l" colspan="${cols.length - 1}" style="white-space:normal">${esc(r.msg)}</td></tr>`
+    : `<tr${r.sat ? ' class="sat"' : ''}>${cols.map(c => `<td${c.left ? ' class="l"' : ''}>${c.f(r, fmtNum)}</td>`).join('')}</tr>`).join('')}</tbody>`;
+}
+function tableCsv() {
+  const { cols, title } = tableData();
+  return toCsv([[title, `CoolProp ${$('cpVer').textContent}`], cols.map(c => c.h + (c.u ? ` [${c.u}]` : '')), ...tbl.rows.map(r => r.msg ? [sig8(toDisp(tbl.q, r.v)), r.msg] : cols.map(c => c.f(r, sig8)))]);
+}
+function wireFeatures() {
+  $('chartSeg').onclick = (e) => { const b = e.target.closest('[data-chart]'); if (b) { chart.type = b.dataset.chart; renderChart(); save(); } };
+  $('chartHide').onclick = () => { chart.hide = !chart.hide; renderChart(); save(); };
+  $('chart').addEventListener('pointermove', chartTip); $('chart').addEventListener('pointerleave', () => { $('tip').style.display = 'none'; });
+  $('chart').addEventListener('click', (e) => { const p = chartNear(e); if (p && p.e.n !== cur) { cur = p.e.n; step = null; renderAll(); } if (p) chartTip(e); });
+  let w0 = innerWidth, rt; addEventListener('resize', () => { if (innerWidth === w0) return; w0 = innerWidth; clearTimeout(rt); rt = setTimeout(renderChart, 120); });
+  $('shareBtn').onclick = shareWindow; $('printBtn').onclick = printWindow;
+  $('modal').addEventListener('mousedown', (e) => { if (e.target === $('modal')) closeModal(); });
+  addEventListener('keydown', (e) => {
+    if (!$('modal').classList.contains('open')) return;
+    if (e.key === 'Escape') closeModal();
+    if (e.key === 'Tab') { const f = [...$('mBox').querySelectorAll('input,textarea,button')], i = f.indexOf(document.activeElement); if (e.shiftKey ? i <= 0 : i === f.length - 1) { e.preventDefault(); f[e.shiftKey ? f.length - 1 : 0].focus(); } }
+  });
+  addEventListener('hashchange', () => { if (/^#v1&/.test(location.hash) && location.hash !== link) location.reload(); });
+  $('tMode').onchange = () => { tf.mode = $('tMode').value; tf.edited = false; renderTableForm(); };
+  tIds.forEach(i => { $(i).addEventListener('input', () => { tf.edited = true; }); $(i).addEventListener('keydown', (e) => { if (e.key === 'Enter') makeTable(); }); });
+  $('tGo').onclick = makeTable;
+  $('tCopy').onclick = async () => { if (!tbl) makeTable(); if (tbl) toast(await copyText(tableCsv()) ? 'Copied. Paste into Excel.' : 'Copy was blocked by the browser.'); };
+  $('tSave').onclick = () => {
+    if (!tbl) makeTable(); if (!tbl) return;
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + tableCsv()], { type: 'text/csv;charset=utf-8' }));
+    a.download = `${tbl.fluid}_properties.csv`.replace(/[^\w.-]+/g, '_'); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  };
+}
+
+
 /* ───────── CSV ───────── */
 function csv() {
-  const R = [['#', 'Fluid', 'How', 'Phase', `T [${unitLabel('T')}]`, `P [${unitLabel('P')}]`, `H [${unitLabel('H')}]`, `S [${unitLabel('S')}]`, `D [${unitLabel('D')}]`, 'Q [-]', `U [${unitLabel('U')}]`, `Cp [${unitLabel('Cp')}]`, `Cv [${unitLabel('Cp')}]`, 'Z [-]', `mu [${unitLabel('mu')}]`, 'k [W/m.K]', 'a [m/s]', 'Warnings']];
+  const R = [['#', 'Fluid', 'How', 'Phase', `T [${unitLabel('T')}]`, `P [${unitLabel('P')}]`, `H [${unitLabel('H')}]`, `S [${unitLabel('S')}]`, `D [${unitLabel('D')}]`, 'Q [-]', `U [${unitLabel('U')}]`, `Cp [${unitLabel('Cp')}]`, `Cv [${unitLabel('Cp')}]`, 'Z [-]', `mu [${unitLabel('mu')}]`, 'k [W/m.K]', 'a [m/s]', 'Mass flow [kg/h]', `Actual flow [${volUnit()}]`, 'Warnings']];
   const n = (q, v) => { const d = toDisp(q, v); return Number.isFinite(d) ? +d.toPrecision(8) : ''; };
   hist.forEach(e => {
     const p = e.props, two = p.phase === 6;
     R.push([e.n, e.fluid, howText(e), p.phaseName, n('T', p.T), n('P', p.P), n('H', p.H), n('S', p.S), n('D', p.D), two ? n('Q', p.Q) : '', n('U', p.U),
-      two ? '' : n('Cp', p.Cp), two ? '' : n('Cp', p.Cv), two ? '' : n('Z', p.Z), two ? '' : n('mu', p.mu), two ? '' : n('k', p.k), two ? '' : n('a', p.a), warnTexts(e).join(' ')]);
+      two ? '' : n('Cp', p.Cp), two ? '' : n('Cp', p.Cv), two ? '' : n('Z', p.Z), two ? '' : n('mu', p.mu), two ? '' : n('k', p.k), two ? '' : n('a', p.a), sig8(massFlow(e.fluid) * 3600), sig8(volFlow(e)), warnTexts(e).join(' ')]);
   });
-  return R.map(r => r.map(x => `"${String(x).replace(/"/g, '""')}"`).join(',')).join('\n');
+  return toCsv(R);
+}
+const sig8 = (v) => Number.isFinite(v) ? +v.toPrecision(8) : '';
+const toCsv = (R) => R.map(r => r.map(x => `"${String(x).replace(/"/g, '""')}"`).join(',')).join('\n');
+// Clipboard first, then the older copy command for browsers inside other apps.
+async function copyText(t) {
+  try { await navigator.clipboard.writeText(t); return true; } catch (e) {}
+  const a = document.createElement('textarea'); a.value = t; a.style.cssText = 'position:fixed;opacity:0'; document.body.append(a); a.select();
+  let ok = false; try { ok = document.execCommand('copy'); } catch (e) {}
+  a.remove(); return ok;
 }
 
 /* ───────── setup ───────── */
@@ -729,17 +1317,18 @@ function syncSetup() {
   if (!inf.pure) { const g = engine.Tdew(fluid, ATM) - engine.Tbubble(fluid, ATM); if (Number.isFinite(g)) glideTxt = ` Glide at 1 atm: ${fmtNum(toDisp('dT', g), 3)} ${unitLabel('dT')}.`; }
   $('fluidNote').textContent = inf.pure ? '' : `Blend (pseudo-pure): bubble and dew points differ.${glideTxt} Superheat is measured from the dew point, subcooling from the bubble point.`;
 }
-function renderAll() { syncSetup(); renderPairSeg(); renderInputs(); renderCurrent(); renderHistory(); renderCompare(); save(); }
+function renderAll() { syncSetup(); renderPairSeg(); renderInputs(); renderCurrent(); renderFlow(); renderChart(); renderHistory(); renderCompare(); renderTableForm(); renderTable(); save(); }
 /* Settings and history are kept in this browser. NaN becomes null in JSON and is turned back on load. */
-const KEY = 'engcalc-flash-v3', OLD_KEY = 'engcalc-flash-v2', MAX_SAVED = 300;
+const KEY = 'engcalc-flash-v3', OLD_KEY = 'engcalc-flash-v2', MAX_SAVED = 300, LINK_KEY = 'engcalc-flash-link';
+/* A calculation opened from a link is kept apart, in this tab only, so it never replaces the person's own history. */
+let link = '';
 function save() {
-  try { localStorage.setItem(KEY, JSON.stringify({ v: ENGINE_VERSION, fluid, units, preset, pair, cur, seq, cmpSel, cmpFlow, hist: hist.slice(-MAX_SAVED) })); } catch (e) {}
+  try { (link ? sessionStorage : localStorage).setItem(link ? LINK_KEY : KEY, JSON.stringify({ link, chart, v: ENGINE_VERSION, fluid, units, preset, pair, cur, seq, cmpSel, cmpFlow, hist: hist.slice(-MAX_SAVED) })); } catch (e) {}
 }
-function load() {
-  let s = null;
-  try { s = JSON.parse(localStorage.getItem(KEY) || localStorage.getItem(OLD_KEY)); } catch (e) {}
+function load(s) {
   if (!s) return;
   try {
+    if (s.chart && (s.chart.type === 'ph' || s.chart.type === 'ts')) chart = { type: s.chart.type, hide: !!s.chart.hide };
     if (s.units) {
       s.units.P = { 'Pa': 'Pa(a)', 'kPa': 'kPa(a)', 'bar': 'bar(a)', 'MPa': 'MPa(a)' }[s.units.P] || s.units.P;
       if (['T', 'P', 'H', 'S', 'D', 'mu'].every(q => UNITS[q][s.units[q]])) { units = s.units; preset = s.preset || 'custom'; }
@@ -753,11 +1342,11 @@ function load() {
       for (const k in e.props) if (e.props[k] === null && k !== 'overT' && k !== 'overP') e.props[k] = NaN;
       hist.push(e);
     }
+    if (s.cmpFlow && FLOWU[s.cmpFlow.u] && Number.isFinite(s.cmpFlow.v)) cmpFlow = { v: s.cmpFlow.v, u: s.cmpFlow.u };
     if (!hist.length) return;
     seq = Math.max(s.seq || 0, ...hist.map(e => e.n));
     cur = getE(s.cur) ? s.cur : hist[hist.length - 1].n;
     cmpSel = (Array.isArray(s.cmpSel) ? s.cmpSel : []).filter(n => getE(n));
-    if (s.cmpFlow && FLOWU[s.cmpFlow.u] && Number.isFinite(s.cmpFlow.v)) cmpFlow = s.cmpFlow;
   } catch (e) {}
 }
 
@@ -779,29 +1368,58 @@ function wire() {
   document.querySelectorAll('.step').forEach(b => b.onclick = () => openStep(b.dataset.step));
   $('hist').addEventListener('click', onHistClick);
   $('hist').addEventListener('change', onHistChange);
-  $('clearHist').onclick = () => { hist.length = 0; cur = null; cmpSel = []; step = null; renderAll(); };
+  $('flowV').oninput = () => setFlow(parseFloat($('flowV').value), cmpFlow.u);
+  $('flowU').onchange = () => setFlow(cmpFlow.v, $('flowU').value);
+  wireFeatures();
+  $('clearHist').onclick = () => { hist.length = 0; tracks.clear(); cur = null; cmpSel = []; step = null; renderAll(); };
   $('copyCsv').onclick = async () => {
     if (!hist.length) return toast('History is empty.');
-    try { await navigator.clipboard.writeText(csv()); toast('Copied. Paste into Excel.'); } catch (e) { toast('Copy was blocked by the browser.'); }
+    toast(await copyText(csv()) ? 'Copied. Paste into Excel.' : 'Copy was blocked by the browser.');
   };
 }
 
+/* ───────── start ───────── */
+// Loading bar: download 0 to 45 %, then the fluid library. READ gives the share of the reading time at which CoolProp's
+// memory passes each size (MB), measured on this build.
+const READ = [[21, 0], [30, .02], [39, .04], [46, .05], [55, .08], [66, .2], [79, .43], [94, .72], [1e9, 1]];
+function onLoad(stage, v) {
+  const mb = (x) => (x / 1e6).toFixed(1);
+  if (stage === 'download') { const f = Math.min(1, v / WASM_BYTES); LOAD.set(.02 + .4 * f, .02 + .4 * Math.min(1, f + .12), `Downloading fluid data: ${mb(Math.min(v, WASM_BYTES))} of ${mb(WASM_BYTES)} MB`, 'It opens by itself. There is nothing to install.'); }
+  if (stage === 'start') LOAD.set(.43, .47, 'Starting');
+  if (stage === 'read') { const i = READ.findIndex(([m]) => v / 1048576 <= m), f = (k) => .47 + .5 * READ[Math.min(k, READ.length - 1)][1]; LOAD.set(f(i), f(i + 1), 'Reading the properties of 123 fluids', 'This takes a few seconds. On an older phone it can take 10 seconds or more.'); }
+  if (stage === 'block') LOAD.set(.9, .97, 'Reading the properties of 123 fluids', 'Almost ready. The page may not respond for a few seconds.');
+}
 (async () => {
   try {
-    engine = new Engine(await loadCoolProp(Module));
+    LOAD.set(.02, .05, 'Downloading fluid data');
+    engine = new Engine(await loadCoolProp(Module, null, onLoad));
     try { $('cpVer').textContent = engine.version(); } catch (e) {}
-    fillSetup(); load(); wire();
+    fillSetup();
+    const read = (st, k) => { try { return JSON.parse(st.getItem(k)); } catch (e) { return null; } };
+    let own = null; try { own = read(localStorage, KEY) || read(localStorage, OLD_KEY); } catch (e) {}
+    let opened = null, badLink = false;
+    if (/^#v1&/.test(location.hash)) {
+      let tab = null; try { tab = read(sessionStorage, LINK_KEY); } catch (e) {}
+      if (tab && tab.link === location.hash) { link = location.hash; load(tab); opened = true; }   // reload: keep the changes made since
+      else try { openLink(location.hash); link = location.hash; opened = true; } catch (e) { console.warn(e); badLink = true; hist.length = 0; cur = null; }
+    }
+    if (!opened) load(own);
+    wire();
     if (hist.length) setPair(pair);     // saved history: inputs follow the current state
     else { pair = 'TP'; vals = [298.15, ATM]; }
     renderAll();
-    if (!hist.length) calculate();     // first visit: start with one state on screen
-    $('loading').style.display = 'none';
+    if (!hist.length && !link) calculate();     // first visit: start with one state on screen
+    if (link || badLink) showShared(badLink, own && Array.isArray(own.hist) && own.hist.length > 0);
+    LOAD.done();
   } catch (e) {
-    $('loadMsg').innerHTML = `<span style="color:var(--unsafe)">The CoolProp engine could not load in this browser.</span><br><span style="font-size:.85rem">${esc(e && e.message ? e.message : e)}</span>`;
-    document.querySelector('#loading .spinner').style.display = 'none';
     console.error(e);
+    const m = String(e && e.message || e);
+    if (/requires (Safari|Firefox|Chrome)|WebAssembly is not defined|CompileError/i.test(m)) LOAD.old();
+    else if (/fetch|network|HTTP|load failed|download/i.test(m)) LOAD.net();
+    else LOAD.fail('The calculator could not start', 'Try again. If it still does not start, use another browser.', 'Reason: ' + esc(m.slice(0, 160)));
   }
 })();
 </script>
+<script nomodule>LOAD.old();</script>
 </body>
 </html>

@@ -8,34 +8,111 @@ export const ENGINE_VERSION = '2026-12-24';
 // Fluids left out of the list. MethylOleate: this CoolProp build never returns from its saturation flash, which freezes the page.
 const EXCLUDED = new Set(['MethylOleate']);
 
-// Load CoolProp and keep a handle on the WebAssembly instance.
+// Size of coolprop.wasm, used for the progress bar. The server may send it compressed, so its own length header is no use here.
+export const WASM_BYTES = 6544434;
+
+// Download with progress. One failed attempt is repeated before giving up.
+async function download(url, onBytes) {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      const resp = await fetch(url);
+      if (!resp.ok) throw new Error(`coolprop.wasm could not be downloaded (HTTP ${resp.status}).`);
+      if (!resp.body || !resp.body.getReader) return new Uint8Array(await resp.arrayBuffer());
+      const rd = resp.body.getReader(), parts = [];
+      let got = 0;
+      for (;;) {
+        const { done, value } = await rd.read();
+        if (done) break;
+        parts.push(value); got += value.length; onBytes(got);
+      }
+      const all = new Uint8Array(got);
+      let at = 0;
+      for (const x of parts) { all.set(x, at); at += x.length; }
+      return all;
+    } catch (e) {
+      if (attempt) throw e;
+      await new Promise(r => setTimeout(r, 800));
+    }
+  }
+}
+
+// Start one CoolProp instance from a compiled module and keep a handle on its WebAssembly exports.
 // This build does not unwind its stack when a C++ error reaches JavaScript: each error loses up to about 3 KB of a
 // 64 KB stack, and the engine aborts once it is used up. The handle lets Engine restore the stack after every error.
-// wasmBytes is only needed outside a browser (tests).
-export async function loadCoolProp(Module, wasmBytes = null) {
+export async function startCoolProp(Module, module, onGrow = null) {
   let exports = null;
   const cp = await new Promise((resolve, reject) => {
     const instantiateWasm = (imports, done) => {
-      (async () => {
-        const url = new URL('./coolprop.wasm', import.meta.url);
-        let r;
-        if (wasmBytes) r = await WebAssembly.instantiate(wasmBytes, imports);
-        else {
-          try { r = await WebAssembly.instantiateStreaming(fetch(url), imports); }
-          catch (e) {
-            const resp = await fetch(url);
-            if (!resp.ok) throw new Error(`coolprop.wasm could not be downloaded (HTTP ${resp.status}).`);
-            r = await WebAssembly.instantiate(await resp.arrayBuffer(), imports);
-          }
+      if (onGrow) {
+        for (const m in imports) {
+          const f = imports[m].emscripten_resize_heap;
+          if (f) imports[m].emscripten_resize_heap = (...a) => { const r = f(...a); onGrow(exports.memory.buffer.byteLength); return r; };
         }
-        exports = r.instance.exports;
-        done(r.instance, r.module);
-      })().catch(reject);
+      }
+      WebAssembly.instantiate(module, imports).then(inst => { exports = inst.exports; done(inst, module); }).catch(reject);
       return {};
     };
     Module({ instantiateWasm }).then(resolve, reject);
   });
   return { cp, exports };
+}
+
+// The first call that needs a fluid makes CoolProp read its whole fluid library: 1 to 2 s on a computer, up to 10 s or
+// more on a slow phone, and the page cannot respond meanwhile. A worker does that reading in its own CoolProp instance
+// and sends its memory back. Both instances start from the same module, so the memory can be copied in as it is.
+function readLibraryInWorker(module, exports, onProgress) {
+  return new Promise((resolve) => {
+    let w, quiet;
+    const end = (ok) => { clearTimeout(quiet); if (w) w.terminate(); resolve(ok); };
+    const alive = () => { clearTimeout(quiet); quiet = setTimeout(() => end(false), 40000); };
+    try {
+      w = new Worker(new URL('./init-worker.js?v=20261225', import.meta.url), { type: 'module' });
+      w.onerror = (e) => { if (e.preventDefault) e.preventDefault(); end(false); };
+      w.onmessageerror = () => end(false);
+      w.onmessage = ({ data }) => {
+        alive();
+        if (data.mem) onProgress('read', data.mem);
+        if (data.error) end(false);
+        if (data.snapshot) {
+          w.terminate();      // frees the worker's memory before this page asks for its own
+          try {
+            const snap = new Uint8Array(data.snapshot), short = () => snap.length - exports.memory.buffer.byteLength;
+            // asking for memory from inside keeps CoolProp's own views of it up to date; part of each request can be
+            // met from memory it already has, so ask until there is enough
+            for (let i = 0; i < 12 && short() > 0; i++) if (!exports.malloc(short() + 1048576)) break;
+            if (short() > 0) return end(false);
+            const mem = new Uint8Array(exports.memory.buffer);
+            mem.fill(0, snap.length); mem.set(snap);
+            end(true);
+          } catch (e) { end(false); }
+        }
+      };
+      w.postMessage(module);
+      alive();
+    } catch (e) { end(false); }
+  });
+}
+const waterOK = ({ cp }) => {
+  try {
+    const s = cp.factory('HEOS', 'Water'); s.update(cp.input_pairs.PT_INPUTS, 101325, 298.15);
+    const d = s.rhomass(); s.delete();
+    return Math.abs(d - 997.047636760347) < 1e-6;
+  } catch (e) { return false; }
+};
+
+// onProgress(stage, value): 'download' bytes so far, 'start', 'read' memory in use, 'block' just before the page has to wait.
+// wasmBytes is only needed outside a browser (tests).
+export async function loadCoolProp(Module, wasmBytes = null, onProgress = () => {}) {
+  const bytes = wasmBytes || await download(new URL('./coolprop.wasm', import.meta.url), n => onProgress('download', n));
+  onProgress('start');
+  const module = await WebAssembly.compile(bytes);
+  const h = await startCoolProp(Module, module);
+  if (wasmBytes || typeof Worker === 'undefined') return h;
+  if (await readLibraryInWorker(module, h.exports, onProgress) && waterOK(h)) return h;
+  // no worker in this browser, or it failed: read the library here
+  onProgress('block');
+  await new Promise(r => setTimeout(r, 60));
+  return startCoolProp(Module, module);
 }
 
 export const FLASH_PAIRS = {
@@ -388,6 +465,51 @@ export class Engine {
         this._resetSide(fluid);
       }
     }
+    return pts;
+  }
+
+  // Points along a step for the charts. how: 'S' constant entropy, 'loss' compressor or turbine with losses
+  // (straight line in log P – h), 'H' constant enthalpy, 'P' constant pressure, 'T' constant temperature.
+  track(fluid, a, b, how, n = 32) {
+    if (how === 'loss') return this.path(fluid, a, b, n);
+    const c = this._states(fluid), ip = this.ip, pts = [];
+    const end = (x) => ({ T: x.T, P: x.P, H: x.H, S: x.S });
+    const put = (pair, x, y) => {
+      try {
+        this._n(() => { c.side.update(pair, x, y); const p = { T: c.side.T(), P: c.side.p(), H: c.side.hmass(), S: c.side.smass() }; if (Object.values(p).every(Number.isFinite)) pts.push(p); });
+      } catch (e) { this._resetSide(fluid); }
+    };
+    const P = (f) => Math.exp(Math.log(a.P) + (Math.log(b.P) - Math.log(a.P)) * f);
+    pts.push(end(a));
+    if (how === 'T') {
+      // the isotherm is flat across the two-phase region: put its two ends in, in the order they are met
+      const sat = [];
+      if (a.T < c.Tc) for (const Q of [0, 1]) { const m = pts.length; put(ip.QT_INPUTS, Q, a.T); if (pts.length > m) sat.push(pts.pop()); }
+      const lo = Math.min(a.P, b.P), hi = Math.max(a.P, b.P), up = b.P > a.P;
+      const inside = sat.filter(x => x.P > lo * (1 + 1e-9) && x.P < hi * (1 - 1e-9)).sort((x, y) => up ? x.P - y.P || y.H - x.H : y.P - x.P || x.H - y.H);
+      if (inside.length === 2 && Math.abs(inside[0].P / inside[1].P - 1) < 1e-6) inside.sort((x, y) => up ? y.H - x.H : x.H - y.H);
+      let k = 0;
+      for (let i = 1; i < n; i++) {
+        const p = P(i / n);
+        while (k < inside.length && (up ? inside[k].P <= p : inside[k].P >= p)) pts.push(inside[k++]);
+        if (k === 1 && inside.length === 2) continue;
+        put(ip.PT_INPUTS, p, a.T);
+      }
+      while (k < inside.length) pts.push(inside[k++]);
+    } else {
+      // constant pressure: include the exact bubble and dew points, where the line bends on a T – s chart
+      const sat = [];
+      if (how === 'P' && a.P < c.Pc) for (const Q of [0, 1]) { const m = pts.length; put(ip.PQ_INPUTS, a.P, Q); if (pts.length > m) sat.push(pts.pop()); }
+      if (b.H < a.H) sat.reverse();
+      for (let i = 1; i < n; i++) {
+        const f = i / n;
+        while (sat.length && (sat[0].H - a.H) / (b.H - a.H) <= f) { const q = sat.shift(); if ((q.H - a.H) / (b.H - a.H) > 0) pts.push(q); }
+        if (how === 'S') put(ip.PSmass_INPUTS, P(f), a.S);
+        if (how === 'H') put(ip.HmassP_INPUTS, a.H, P(f));
+        if (how === 'P') put(ip.HmassP_INPUTS, a.H + (b.H - a.H) * f, a.P);
+      }
+    }
+    pts.push(end(b));
     return pts;
   }
 
