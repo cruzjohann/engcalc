@@ -1,0 +1,105 @@
+Leaking valve demo, 26 December 2026
+
+== python3 check_model.py
+== 1. No disturbance
+PASS  The line stays at static pressure for 10 min   largest change 5.7e-14 m
+
+== 2. Growth rate of a small swing without friction, against the formula
+PASS  18 combinations of gap and leak   largest difference 0.0004 per 1,000 s
+PASS  One-third rule: dies out at 32%, grows at 35%   -4.6 and 6.0 per 1,000 s
+
+== 3. Growth rate with friction, against the transfer matrix method
+PASS  36% closed, 9 L/s   matrix 5.11, time calculation 5.22 per 1,000 s
+PASS  38% closed, 6 L/s   matrix 9.48, time calculation 9.58 per 1,000 s
+PASS  40% closed, 4 L/s   matrix 10.09, time calculation 10.19 per 1,000 s
+PASS  40% closed, 6 L/s   matrix 17.88, time calculation 17.93 per 1,000 s
+PASS  40% closed, 9 L/s   matrix 29.50, time calculation 29.45 per 1,000 s
+PASS  45% closed, 6 L/s   matrix 41.58, time calculation 41.45 per 1,000 s
+INFO  These matrix results include the small friction loss of the steady leak. The paper leaves it out: 5.5, 9.6, 10.1, 18.0, 29.9, 41.7.
+PASS  Example line: 18.0 per 1,000 s and 0.187 Hz, as in the paper
+PASS  Growth rate shown on the page, 30 settings, against the matrix solved here   largest difference 5e-05 per 1,000 s
+PASS  Growth rate shown on the page, against Table 4 of the paper   all 30 values agree to the printed digit
+
+== 4. Final pressure
+PASS  No friction, 36% closed   formula 1.629, time calculation 1.629
+PASS  No friction, 40% closed   formula 1.866, time calculation 1.866
+PASS  No friction, 45% closed   formula 1.975, time calculation 1.975
+PASS  Example line with friction: 1.77 x static, 8.7 bar   with 20, 40 and 80 steps along the pipe: 1.7685, 1.7689, 1.7688
+PASS  Example line reaches 1.5 x static after 2.1 min   129 s
+
+== 5. Second program, written separately
+PASS  Example line: highest pressure in 9 min   demo 1.7685, second program 1.7680 x static
+PASS  Example line: size of the swing during the run   largest difference 0.85% of static
+PASS  Near Bersimis: highest pressure in 9 min   demo 1.3985, second program 1.3886 x static
+PASS  Near Bersimis: size of the swing during the run   largest difference 1.25% of static
+PASS  Example line, no friction: highest pressure in 9 min   demo 1.8660, second program 1.8660 x static
+PASS  Example line, no friction: size of the swing during the run   largest difference 0.00% of static
+PASS  Bypass of 3 L/s opened after 5 min: size of the swing   largest difference 0.15% of static
+
+== 6. Bypass
+PASS  1.0 L/s, too small, no friction: swing that is left   formula 66.1%, time calculation 66.1% of static
+PASS  1.5 L/s, too small, no friction: swing that is left   formula 48.4%, time calculation 48.4% of static
+PASS  Limit of 2.0 L/s without friction: a swing is left at 1.9 L/s and less at 2.1 L/s   22.3% and 1.8% of static
+PASS  Example line, 3 L/s: 4.8% left after 2 min and 0.1% after 5 min, as in the paper   4.8% and 0.1%
+
+== 7. Water balance and gas law
+PASS  Inflow minus leak equals the water stored in the pipe   largest difference 0.00% of the largest volume stored
+PASS  Accumulator: valve pressure = gas pressure (constant temperature) + throttle loss   largest difference 3.0e-11 m
+PASS  Accumulator: gas volume follows the flow into the vessel   largest difference 5.7e-16 m3
+PASS  Accumulator of 0.1 m3 with throttle: the swing dies out   73.9% before, 0.74% of static 5 min later
+
+== 8. Bersimis No. 2 recording
+PASS  Near Bersimis, 36% closed, 9 L/s: 20 readings   rms difference 3.6%, largest 7.0% of static. The gap and leak were chosen to follow the readings
+
+ALL PASS
+
+
+== python3 check_page.py
+== Example line, as in the paper and the video
+PASS  Opens with the example line   Example line | Near Bersimis
+PASS  The clock runs   1:30 to 1:35
+PASS  Growth 26.0 - 8.0 = 18.0 per 1,000 s, doubles in 0:38   Now 26.0 − 8.0 = 18.0 per 1,000 s: doubles in 0:38.
+PASS  Limit without friction 1.87 x static, 9.1 bar   Without friction 1.87 × static, 9.1 bar.
+PASS  Bypass needed 2.0 L/s   At least 2.0 L/s for a leak of 6.0 L/s.
+PASS  Reaches 1.5 x static at 2:08   2:08
+PASS  The swing is growing at 2:00   The swing is growing
+PASS  Growth has stopped at 9:00   Growth has stopped
+PASS  Highest pressure 8.7 bar, 1.77 x static   8.7 bar, 1.77 ×
+PASS  The equations are typeset   6 equations
+
+== Settings
+PASS  No recorded points with the example line
+PASS  Near Bersimis: 36%, 9 L/s, 40 recorded points and the legend   41
+PASS  Near Bersimis: growth 5.5 per 1,000 s, as in the paper   Now 14.6 − 9.1 = 5.5 per 1,000 s: doubles in 2:06.
+PASS  The recording can be switched off
+PASS  Without friction the swing reaches 1.87 x static   9.1 bar, 1.87 ×
+PASS  At 30% closed the swing dies out   The line is steady, 30% closed: below one third, the swing cannot grow.
+
+== Fixes
+PASS  Bypass opens at the time on the clock   Opened at 4:40. This leak needs at least 2.0 L/s without wall friction.
+PASS  Bypass of 3 L/s: the swing dies out   The swing is dying out
+PASS  Bypass of 3 L/s: the line is steady at 9:00   The line is steady
+PASS  Bypass of 1 L/s is too small: a swing of about 50% is left   47%
+PASS  Accumulator with a throttle: the swing dies out   The swing is dying out
+PASS  Accumulator without a throttle: the note says so   Connected at 4:40. Without a throttle the vessel slows the swing but takes no energy out of it.
+
+== Largest settings
+PASS  45% and 10 L/s: the page reports the end of the run or stays inside its limits   None, Growth has stopped, 9.6 bar, 1.96 ×
+PASS  No missing numbers at the ends of the sliders
+
+== Keyboard, links and screens
+PASS  Space stops the clock
+PASS  Arrow keys move a slider   41%
+PASS  Link works: /paper/Leaking_Valve_Pressure_Oscillation_Cruz.pdf   application/pdf
+PASS  Link works: /tools/   text/html
+PASS  360 px wide: nothing wider than the screen   360 px, 0 equations too wide
+PASS  390 px wide: nothing wider than the screen   390 px, 0 equations too wide
+PASS  768 px wide: nothing wider than the screen   768 px, 0 equations too wide
+PASS  1024 px wide: nothing wider than the screen   1024 px, 0 equations too wide
+PASS  1280 px wide: nothing wider than the screen   1280 px, 0 equations too wide
+PASS  1440 px wide: nothing wider than the screen   1440 px, 0 equations too wide
+PASS  1920 px wide: nothing wider than the screen   1920 px, 0 equations too wide
+PASS  With reduced motion the clock waits   4:00
+PASS  No errors in the page
+
+ALL PASS

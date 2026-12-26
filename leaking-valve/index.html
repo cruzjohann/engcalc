@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Leaking valve demo</title>
+<meta name="description" content="Watch the pressure swing build up at a closed, leaking valve, then try a bypass or an accumulator. Free browser demo by Johann Cruz.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect y='10' width='32' height='12' fill='%233b6ea5'/%3E%3Ccircle cx='20' cy='16' r='10' fill='%231b3149'/%3E%3Crect x='17' y='6' width='6' height='20' fill='%23e8eff5'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fira+Sans:wght@400;600&family=Fira+Sans+Extra+Condensed:wght@600&display=swap">
+<style>
+:root{--sheet:#e8eff5;--field:#f6f9fc;--ink:#1b3149;--text:#2f445a;--mute:#54687c;--line:#bccbd8;--inset:#dbe5ee;--gas:#3b6ea5;--water:#8fb4d8;--seal:#d8a63c;--alarm:#b83427;--steel:#8b9aa8;
+  --body:"Fira Sans",system-ui,sans-serif;--head:"Fira Sans Extra Condensed","Arial Narrow",sans-serif;color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--sheet);color:var(--text);font:400 16px/1.5 var(--body);font-variant-numeric:tabular-nums;overflow-x:clip}
+h1,h2,h3,p,ul{margin:0} h1,h2{font-family:var(--head);font-weight:600;color:var(--ink);line-height:1.05} a{color:var(--gas)}
+svg{display:block;width:100%} svg text{font-family:var(--body)} .halo{paint-order:stroke;stroke:#f6f9fc;stroke-width:4px;stroke-linejoin:round}
+button,input{font:inherit;color:inherit} :focus-visible{outline:3px solid var(--alarm);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.app{display:grid;grid-template-columns:minmax(0,1fr) 316px;min-height:100vh}
+.stage{padding:18px 20px 16px 24px;display:grid;align-content:start;gap:12px}
+.top h1{font-size:clamp(28px,2.7vw,40px)} .top p{margin-top:4px;color:var(--mute);font-size:15px}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,284px);gap:12px}
+.pane{background:var(--field);border:1px solid var(--line);border-radius:10px;overflow:hidden;position:relative}
+#scene{height:396px} #seal{height:396px} #trace,#curve{height:clamp(232px,calc(100vh - 526px),340px)} #trace{cursor:ew-resize;touch-action:pan-y}
+.say{position:absolute;left:22px;bottom:16px;width:min(330px,38%)}
+.say b{display:block;font-weight:600;color:var(--ink);font-size:21px;line-height:1.2} .say span{font-size:14.5px;color:var(--mute);display:block;margin-top:3px;line-height:1.4}
+.say[data-s=up] b,.say[data-s=stop] b{color:var(--alarm)}
+</style>
+<div class="app">
+<main class="stage">
+  <header class="top"><h1>The valve is closed. Why is the pressure rising?</h1>
+    <p>A water line from a tank to a closed ball valve that leaks past its seal. One uniform pipe, 1,600 m long, 300 mm bore. The method is in the <a href="../paper/Leaking_Valve_Pressure_Oscillation_Cruz.pdf">paper (PDF)</a>.</p></header>
+  <div class="grid">
+    <div class="pane"><svg id="scene" role="img" aria-label="Tank, pipe and closed leaking valve, with the pressure along the pipe drawn above it"></svg>
+      <div class="say" id="say" data-s="up"><b id="sayB"></b><span id="sayT"></span></div></div>
+    <div class="pane"><svg id="seal" role="img" aria-label="Close-up of the seal ring, the ball and the leak gap"></svg></div>
+    <div class="pane"><svg id="trace" role="img" aria-label="Pressure at the valve against time"></svg></div>
+    <div class="pane"><svg id="curve" role="img" aria-label="Flow out at the valve against pressure"></svg></div>
+  </div>
+</main>
+
+<style>
+.side{border-left:1px solid var(--line);padding:18px 20px;display:flex;flex-direction:column;gap:15px;font-size:15px}
+.side section{display:grid;gap:10px} .side section+section{border-top:1px solid var(--line);padding-top:14px}
+.side h2{font:600 15px/1.2 var(--body)}
+.play{display:flex;align-items:center;gap:12px} .play b{display:block;font-size:26px;line-height:1.1;color:var(--ink);font-weight:600} .play span{color:var(--mute);font-size:14px}
+#play{flex:none;width:48px;height:48px;border-radius:50%;border:0;background:var(--ink);color:#fff;display:grid;place-items:center;cursor:pointer} #play svg{width:20px;fill:currentColor}
+#again{margin-left:auto;border:1px solid var(--line);background:none;border-radius:8px;min-height:36px;padding:0 12px;cursor:pointer;font-size:14px}
+.opts{display:flex;gap:3px;padding:3px;border-radius:9px;background:var(--inset)}
+.opts button{flex:1;border:0;background:none;border-radius:7px;min-height:34px;padding:0 4px;cursor:pointer;font-size:14px} .opts button:hover{background:#cddae5}
+.opts button[aria-pressed=true]{background:var(--ink);color:#fff;font-weight:600}
+.sl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 8px;font-size:14px} .sl output{font-weight:600;color:var(--ink)}
+input[type=range]{grid-column:1/-1;-webkit-appearance:none;appearance:none;width:100%;height:28px;margin:0;background:none;cursor:pointer;--p:0%}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:linear-gradient(to right,var(--gas) var(--p),#c6d3df var(--p))}
+input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:linear-gradient(to right,var(--gas) var(--p),#c6d3df var(--p))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;margin-top:-7px;border-radius:50%;background:#fff;border:3px solid var(--ink)}
+input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:#fff;border:3px solid var(--ink)}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:14px} .row .opts{width:104px;flex:none}
+.note{font-size:13.5px;color:var(--mute);line-height:1.4}
+.read{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 10px;font-size:14px;margin:0} .read dt{color:var(--mute)} .read dd{margin:0;font-weight:600;color:var(--ink);text-align:right}
+[hidden]{display:none!important}
+@media(max-width:1120px){.app{grid-template-columns:minmax(0,1fr)}.side{border-left:0;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:20px 28px;align-items:start}.side section+section{border-top:0;padding-top:0}}
+@media(max-width:760px){.app{padding:16px;gap:12px}.stage,.grid,.side{display:contents}.top{order:0}.pane:nth-child(1){order:1}.side section:nth-child(1){order:2}.pane:nth-child(3){order:3}.side section:nth-child(3){order:4}.side section:nth-child(2){order:5}.pane:nth-child(2){order:6}.pane:nth-child(4){order:7}.side section:nth-child(4){order:8}.side section{font-size:15px;padding:6px 0 10px}
+.say{position:static;width:auto;padding:0 16px 14px;min-height:112px}#scene{height:372px}#trace,#curve{height:236px}.opts button{min-height:44px}#again{min-height:44px}input[type=range]{height:40px}}
+</style>
+<aside class="side" aria-label="Controls">
+  <section>
+    <div class="play"><button id="play" aria-label="Pause"></button><div><b id="clock">0:00</b><span id="of"></span></div><button id="again">Restart</button></div>
+    <input type="range" id="scrub" aria-label="Time" min="0" max="540" step="0.1" value="0">
+    <div class="opts" id="speed" role="group" aria-label="Playback speed"></div>
+  </section>
+  <section><h2>The leaking seal</h2>
+    <div class="opts" id="cases" role="group" aria-label="Example settings"></div>
+    <label class="sl">Gap closed by static pressure<output id="oGap"></output><input type="range" id="gap" min="20" max="45" step="1" value="40"></label>
+    <label class="sl">Leak at static pressure<output id="oLeak"></output><input type="range" id="leak" min="1" max="10" step="0.5" value="6"></label>
+    <div class="row">Friction at the pipe wall<div class="opts" id="fric" role="group" aria-label="Friction at the pipe wall"></div></div>
+    <div class="row">Show Bersimis recording<div class="opts" id="rec" role="group" aria-label="Show Bersimis recording"></div></div>
+  </section>
+  <section><h2>Try a fix at the current time</h2>
+    <div class="opts" id="fix" role="group" aria-label="Fix"></div>
+    <label class="sl" data-fix="bypass">Bypass flow at static pressure<output id="oByp"></output><input type="range" id="byp" min="0.5" max="6" step="0.1" value="3"></label>
+    <label class="sl" data-fix="acc">Gas volume at static pressure<output id="oVol"></output><input type="range" id="vol" min="0.1" max="1" step="0.1" value="0.1"></label>
+    <label class="sl" data-fix="acc">Throttle at the vessel<output id="oThr"></output><input type="range" id="thr" min="0" max="300" step="10" value="100"></label>
+    <p class="note" id="fixNote"></p>
+  </section>
+  <section><h2>Pressure at the valve</h2>
+    <dl class="read"><dt>Static</dt><dd id="rS"></dd><dt>Now</dt><dd id="rN"></dd><dt>Highest so far</dt><dd id="rH"></dd><dt id="r15l">First reaches 1.5 × static</dt><dd id="r15"></dd></dl>
+  </section>
+</aside>
+</div>
+
+<style>
+.below{background:var(--field);border-top:1px solid var(--line);padding:40px max(24px,calc((100vw - 1240px)/2)) 56px;display:grid;gap:26px}
+.below h2{font-size:32px}
+.eqs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:14px} .eq{grid-column:span 2} .eq:nth-child(n+4){grid-column:span 3}
+@media(max-width:1000px){.eqs{grid-template-columns:minmax(0,1fr)}.eq,.eq:nth-child(n+4){grid-column:auto}}
+.eq{background:#fff;border:1px solid var(--line);border-radius:10px;padding:16px 18px;display:grid;gap:8px;align-content:start}
+.pair{display:flex!important;flex-wrap:wrap;gap:4px 28px} .eq h3{font-size:17px;font-weight:600;color:var(--ink);line-height:1.25} .eq .tex{min-height:52px;display:grid;align-items:center;color:var(--ink);font-size:17px} .eq p{font-size:15px;line-height:1.45}
+.eq .live{border-top:1px solid var(--line);padding-top:8px;color:var(--ink);font-weight:600}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:26px 44px} .two h3{font-size:18px;color:var(--ink);margin-bottom:6px} .two ul{padding-left:20px;display:grid;gap:7px;font-size:15.5px}
+</style>
+<section class="below">
+  <h2>The equations behind it</h2>
+  <div class="eqs">
+    <div class="eq"><h3>Leak through the seal</h3><div class="tex" id="tx1"></div><p>H is the pressure at the valve as metres of water. The pressure closes the gap, and the gap shuts fully at H<sub>c</sub>.</p><p class="live" id="lv1"></p></div>
+    <div class="eq"><h3>One-third rule</h3><div class="tex" id="tx2"></div><p>m is the share of the free gap that the static pressure has closed. Above one third, a rise in pressure reduces the leak.</p><p class="live" id="lv2"></p></div>
+    <div class="eq"><h3>How fast the swing grows</h3><div class="tex" id="tx3"></div><p>S is the slope of the outflow curve at static pressure and Z = a/(gA). The term c<sub>w</sub> is the friction at the pipe wall.</p><p class="live" id="lv3"></p></div>
+    <div class="eq"><h3>Where the swing stops</h3><div class="tex pair"><span id="tx4"></span><span id="tx4b"></span></div><p>For one uniform pipe without friction, with m up to one half. Wall friction makes the final peak lower.</p><p class="live" id="lv4"></p></div>
+    <div class="eq"><h3>Bypass needed to stop it</h3><div class="tex" id="tx5"></div><p>Q<sub>b</sub> is the bypass flow at static pressure. Its outflow rises with pressure and cancels the falling leak.</p><p class="live" id="lv5"></p></div>
+  </div>
+  <h2>Compared with a real recording</h2>
+  <div class="two">
+    <div><p>Select "Near Bersimis" to see white points on the time chart. They are the valve body pressure recorded at the Bersimis No. 2 power plant in Canada, where a closed 3.7 m penstock valve leaked past its seal. They are placed by cycle number, as a share of static pressure.</p>
+      <p style="margin-top:10px">The gap and leak in "Near Bersimis" were chosen to follow the record. This shows that the model can grow at a similar rate to a similar size. It does not validate the model for that plant.</p></div>
+    <div><h3>What differs</h3><ul>
+      <li>The plant swings about 8 times per second. The demo pipe swings 0.19 times per second.</li>
+      <li>The Bersimis seal is inflatable and leaked because its pressure was low. The demo seal is pushed towards the ball by the line pressure.</li>
+      <li>The Bersimis valve moved on its base. The demo valve is fixed.</li>
+      <li>The points were read from a small printed figure, with an error of about 1.5% of static pressure.</li></ul></div>
+  </div>
+  <div class="two">
+    <div><h3>Model and limits</h3><ul>
+      <li>Method of characteristics on one pipe: 1,600 m, 300 mm bore, wave speed 1,200 m/s, 20 reaches. The tank level is constant at 50 m of water.</li>
+      <li>Every run starts from a 6% pressure disturbance in the shape of a quarter wave: zero at the tank and highest at the valve. Without a disturbance the line stays at static pressure.</li>
+      <li>Wall friction has a steady part, from the Darcy friction factor at each instant (roughness 0.05 mm), and an unsteady part for turbulent flow in a smooth pipe (Vardy and Brown, 2003). For a small swing at these flows the unsteady part is the larger one.</li>
+      <li>The seal has no mass and no damping, and the valve discharges to atmosphere. The drawing is a schematic with the gap enlarged.</li>
+      <li>The bypass opens over 10 s. The accumulator gas is isothermal.</li>
+      <li>The run stops if the pressure passes 2.5 × static or falls below vacuum, where the water column would separate.</li>
+      <li>A line with branches or changes in diameter needs its own calculation.</li></ul></div>
+    <div><h3>Where it comes from</h3><ul>
+      <li>Leaking valve instability and the graphical method: M. H. Chaudhry, <i>Applied Hydraulic Transients</i>, 3rd ed., section 8-2.</li>
+      <li>Bersimis No. 2 recording: H. F. Abbott, W. L. Gibson and I. W. McCaig, <i>Journal of Basic Engineering</i>, 1963, printed in Chaudhry, p. 249.</li>
+      <li>Unsteady wall friction: A. E. Vardy and J. M. B. Brown, "Transient turbulent friction in smooth pipe flows", <i>Journal of Sound and Vibration</i>, 2003.</li>
+      <li>The growth rate, the final peak and the bypass formula are derived in the paper <a href="../paper/Leaking_Valve_Pressure_Oscillation_Cruz.pdf">Pressure Oscillation from a Leaking Valve</a> (PDF) and checked against the transient calculation. The test scripts are <a href="https://github.com/cruzjohann/engcalc/tree/main/leaking-valve/tests">on GitHub</a>.</li></ul>
+      <h3 style="margin-top:20px">Use</h3><p style="font-size:15.5px">This is a teaching demo for one pipe. Results should be verified against applicable codes, operating procedures and site-specific conditions before use. By Johann Cruz. <a href="https://github.com/cruzjohann/engcalc/tree/main/leaking-valve">Source on GitHub</a>. <a href="../tools/">All tools</a>.</p></div>
+  </div>
+</section>
+
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script src="model.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
