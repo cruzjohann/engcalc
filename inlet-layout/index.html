@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Relief valve inlet layout demo</title>
+<meta name="description" content="Relief valve inlet lines with reducers and side legs: find the equivalent straight length and watch whether the valve settles or chatters.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect y='8' width='16' height='16' fill='%233b6ea5'/%3E%3Crect x='16' y='11' width='16' height='10' fill='%231b3149'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fira+Sans:wght@400;600&family=Fira+Sans+Extra+Condensed:wght@600&display=swap">
+<style>
+:root{--sheet:#e8eff5;--field:#f6f9fc;--ink:#1b3149;--text:#2f445a;--mute:#54687c;--line:#bccbd8;--inset:#dbe5ee;--gas:#3b6ea5;--water:#8fb4d8;--seal:#d8a63c;--alarm:#b83427;--steel:#8b9aa8;
+  --body:"Fira Sans",system-ui,sans-serif;--head:"Fira Sans Extra Condensed","Arial Narrow",sans-serif;color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--sheet);color:var(--text);font:400 16px/1.5 var(--body);font-variant-numeric:tabular-nums;overflow-x:clip}
+h1,h2,h3,p,ul{margin:0} h1,h2{font-family:var(--head);font-weight:600;color:var(--ink);line-height:1.05} a{color:var(--gas)}
+svg{display:block;width:100%} svg text{font-family:var(--body)} .halo{paint-order:stroke;stroke:#f6f9fc;stroke-width:4px;stroke-linejoin:round}
+button,input{font:inherit;color:inherit} :focus-visible{outline:3px solid var(--alarm);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.app{display:grid;grid-template-columns:minmax(0,1fr) 326px;min-height:100vh}
+.stage{padding:18px 20px 16px 24px;display:grid;align-content:start;gap:12px}
+.top h1{font-size:clamp(28px,2.7vw,40px)} .top p{margin-top:4px;color:var(--mute);font-size:15px}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,250px);gap:12px}
+.pane{background:var(--field);border:1px solid var(--line);border-radius:10px;overflow:hidden;position:relative}
+#scene,#freq{height:452px} #trace,#close{height:clamp(214px,calc(100vh - 582px),300px)} #trace{cursor:ew-resize;touch-action:pan-y}
+.say{position:absolute;left:20px;top:14px;right:20px}
+.say b{display:block;font-weight:600;color:var(--ink);font-size:21px;line-height:1.2} .say span{font-size:14.5px;color:var(--mute);display:block;margin-top:2px;line-height:1.4}
+.say[data-s=bad] b{color:var(--alarm)}
+</style>
+<div class="app">
+<main class="stage">
+  <header class="top"><h1>The inlet line has a reducer. Which length do you use?</h1>
+    <p>A relief valve on a water line from a large vessel. Change the pipe sizes, the lengths or the side leg and see whether the valve settles.</p></header>
+  <div class="grid">
+    <div class="pane"><svg id="scene" role="img" aria-label="Vessel, inlet line, side leg and relief valve, with the pressure along the line and the equivalent length compared with the limit"></svg>
+      <div class="say" id="say"><b id="sayB"></b><span id="sayT"></span></div></div>
+    <div class="pane"><svg id="freq" role="img" aria-label="Pipe frequencies against the limit frequency of the valve"></svg></div>
+    <div class="pane"><svg id="trace" role="img" aria-label="Disc lift against time"></svg></div>
+    <div class="pane"><svg id="close" role="img" aria-label="Close-up of the disc and seat"></svg></div>
+  </div>
+</main>
+
+<style>
+.side{border-left:1px solid var(--line);padding:18px 20px;display:flex;flex-direction:column;gap:15px;font-size:15px}
+.side section{display:grid;gap:10px} .side section+section{border-top:1px solid var(--line);padding-top:14px}
+.side h2{font:600 15px/1.2 var(--body)}
+.play{display:flex;align-items:center;gap:12px} .play b{display:block;font-size:26px;line-height:1.1;color:var(--ink);font-weight:600} .play span{color:var(--mute);font-size:14px}
+#play{flex:none;width:48px;height:48px;border-radius:50%;border:0;background:var(--ink);color:#fff;display:grid;place-items:center;cursor:pointer} #play svg{width:20px;fill:currentColor}
+.plain{border:1px solid var(--line);background:none;border-radius:8px;min-height:36px;padding:0 12px;cursor:pointer;font-size:14px} #again{margin-left:auto} .plain:hover{background:var(--inset)}
+.opts{display:flex;gap:3px;padding:3px;border-radius:9px;background:var(--inset)}
+.opts button{flex:1;border:0;background:none;border-radius:7px;min-height:34px;padding:0 4px;cursor:pointer;font-size:14px} .opts button:hover{background:#cddae5}
+.opts button[aria-pressed=true]{background:var(--ink);color:#fff;font-weight:600}
+.two2{display:grid;grid-template-columns:1fr 1fr}
+.sl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 8px;font-size:14px} .sl output{font-weight:600;color:var(--ink)}
+input[type=range]{grid-column:1/-1;-webkit-appearance:none;appearance:none;width:100%;height:28px;margin:0;background:none;cursor:pointer;--p:0%}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:linear-gradient(to right,var(--gas) var(--p),#c6d3df var(--p))}
+input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:linear-gradient(to right,var(--gas) var(--p),#c6d3df var(--p))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;margin-top:-7px;border-radius:50%;background:#fff;border:3px solid var(--ink)}
+input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:#fff;border:3px solid var(--ink)}
+.sec{display:grid;gap:4px;border:1px solid var(--line);border-radius:9px;padding:9px 11px 4px;background:var(--field)} .sec .hd{display:flex;align-items:center;gap:8px;font-size:14px} .sec .hd .opts{margin-left:auto;width:150px;flex:none} .sec .hd .opts button{min-height:30px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:14px} .row .opts{width:104px;flex:none}
+.btns{display:flex;gap:8px} .btns .plain{flex:1}
+.note{font-size:13.5px;color:var(--mute);line-height:1.4}
+.read{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 10px;font-size:14px;margin:0} .read dt{color:var(--mute)} .read dd{margin:0;font-weight:600;color:var(--ink);text-align:right}
+details summary{cursor:pointer;font-weight:600;font-size:15px;color:var(--ink);min-height:28px} details>div{display:grid;gap:8px;margin-top:8px}
+[hidden]{display:none!important}
+@media(max-width:1120px){.app{grid-template-columns:minmax(0,1fr)}.side{border-left:0;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:20px 28px;align-items:start}.side section+section{border-top:0;padding-top:0}}
+@media(max-width:760px){.app{padding:16px;gap:12px}.stage,.grid,.side{display:contents}.top{order:0}.pane:nth-child(1){order:1}.side section:nth-child(1){order:2}.side section:nth-child(2){order:3}.pane:nth-child(3){order:4}.side section:nth-child(3){order:5}.pane:nth-child(2){order:6}.pane:nth-child(4){order:7}.side section:nth-child(4),.side section:nth-child(5){order:8}
+#scene{height:476px}#freq{height:380px}#trace,#close{height:236px}.opts button,.sec .hd .opts button{min-height:44px}.plain{min-height:44px}input[type=range]{height:40px}.sec .hd .opts{width:190px}}
+</style>
+<aside class="side" aria-label="Controls">
+  <section>
+    <div class="play"><button id="play" aria-label="Pause"></button><div><b id="clock">0 ms</b><span id="of"></span></div><button id="again" class="plain">Restart</button></div>
+    <input type="range" id="scrub" aria-label="Time" min="0" max="1" step="0.0001" value="0">
+    <div class="opts" id="speed" role="group" aria-label="Playback speed"></div>
+  </section>
+  <section><h2>Inlet line, vessel to valve</h2>
+    <div class="opts two2" id="cases" role="group" aria-label="Example layouts"></div>
+    <div id="secs" style="display:grid;gap:8px"></div>
+    <div class="btns"><button class="plain" id="add">Add a section</button><button class="plain" id="del">Remove one</button></div>
+    <div class="row">Closed side leg<div class="opts" id="legOn" role="group" aria-label="Closed side leg"></div></div>
+    <div class="sec" id="legBox"></div>
+  </section>
+  <section><h2>Disc movement at the start</h2>
+    <div class="opts" id="kick" role="group" aria-label="Disc movement at the start"></div>
+    <p class="note">Percent of full lift, added to the steady lift.</p>
+  </section>
+  <section><h2>Result</h2>
+    <dl class="read"><dt>Real length of the line</dt><dd id="rT"></dd><dt>Pipe frequency, valve end closed</dt><dd id="rF"></dd><dt>Limit frequency of the valve</dt><dd id="rL"></dd><dt>Equivalent length</dt><dd id="rE"></dd><dt>Critical length</dt><dd id="rC"></dd><dt>Equivalent ÷ critical</dt><dd id="rR"></dd></dl>
+  </section>
+  <section><details id="vd"><summary>Valve and liquid</summary><div id="valve"></div></details></section>
+</aside>
+</div>
+
+<style>
+.below{background:var(--field);border-top:1px solid var(--line);padding:40px max(24px,calc((100vw - 1240px)/2)) 56px;display:grid;gap:26px}
+.below h2{font-size:32px}
+.eqs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px} @media(max-width:1000px){.eqs{grid-template-columns:minmax(0,1fr)}}
+.eq{background:#fff;border:1px solid var(--line);border-radius:10px;padding:16px 18px;display:grid;gap:8px;align-content:start}
+.eq h3{font-size:17px;font-weight:600;color:var(--ink);line-height:1.25} .eq math{font-size:21px;color:var(--ink);min-height:58px;justify-self:start} .eq p{font-size:15px;line-height:1.45}
+.eq .live{border-top:1px solid var(--line);padding-top:8px;color:var(--ink);font-weight:600}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:26px 44px} .two h3{font-size:18px;color:var(--ink);margin-bottom:6px} .two ul{padding-left:20px;display:grid;gap:7px;font-size:15.5px}
+</style>
+<section class="below">
+  <h2>How the check works</h2>
+  <div class="eqs">
+    <div class="eq"><h3>1. The valve sets a limit frequency</h3>
+      <math display="block"><msub><mi>f</mi><mi>lim</mi></msub><mo>=</mo><msub><mi>f</mi><mi>v</mi></msub><msqrt><mn>3</mn><mo>+</mo><mn>2</mn><mi>S</mi></msqrt><mo>,</mo><mspace width="0.6em"/><mi>S</mi><mo>=</mo><mfrac><msub><mi>x</mi><mi>p</mi></msub><mi>x</mi></mfrac></math>
+      <p>f<sub>v</sub> is the natural frequency of the valve, x<sub>p</sub> the spring precompression and x the lift at the relief flow. This part does not depend on the piping.</p><p class="live" id="l1"></p></div>
+    <div class="eq"><h3>2. The piping has its own frequency</h3>
+      <math display="block"><mi>tan</mi><mfrac><mrow><mn>2</mn><mi>π</mi><mi>f</mi><msub><mi>L</mi><mn>1</mn></msub></mrow><mi>a</mi></mfrac><mspace width="0.2em"/><mi>tan</mi><mfrac><mrow><mn>2</mn><mi>π</mi><mi>f</mi><msub><mi>L</mi><mn>2</mn></msub></mrow><mi>a</mi></mfrac><mo>=</mo><mfrac><msub><mi>A</mi><mn>1</mn></msub><msub><mi>A</mi><mn>2</mn></msub></mfrac></math>
+      <p>For two pipe sizes, with the valve end closed. Section 1 is at the vessel and section 2 at the valve. The lowest f that satisfies this is the pipe frequency. The demo uses the same method for any number of sections and a side leg.</p><p class="live" id="l2"></p></div>
+    <div class="eq"><h3>3. Turn the pipe frequency into a length</h3>
+      <math display="block"><msub><mi>L</mi><mi>eq</mi></msub><mo>=</mo><mfrac><mi>a</mi><mrow><mn>4</mn><mi>f</mi></mrow></mfrac><mo>&lt;</mo><msub><mi>L</mi><mi>crit</mi></msub><mo>=</mo><mfrac><mi>a</mi><mrow><mn>4</mn><msub><mi>f</mi><mi>lim</mi></msub></mrow></mfrac></math>
+      <p>The equivalent length is the straight, single-size line with the same frequency. It is the length to compare with the critical length.</p><p class="live" id="l3"></p></div>
+  </div>
+  <div class="two">
+    <div><h3>What to try</h3><ul>
+      <li>Swap the two pipe sizes. The total length stays the same and the result changes from stable to unstable.</li>
+      <li>Go from 3 in, then 2 in to the same line with a leg to a spare valve. The main line stays as it was, and the closed leg makes it unstable.</li>
+      <li>Set a straight 2 in line of 1.30 m, which passes the check. A 2% start dies out. A 10% start ends in chatter.</li></ul></div>
+    <div><h3>What the model leaves out</h3><ul>
+      <li>Disc damping, back pressure and a vessel that changes pressure.</li>
+      <li>Friction. For water it changes the limit by less than 0.3% in the cases checked in the paper.</li>
+      <li>Lift-assist chambers and gas flow. The flow law is for liquid.</li>
+      <li>Vaporisation. The pressures during chatter are not realistic.</li>
+      <li>Losses at bends and fittings. The short riser under the valve is part of the last section.</li></ul></div>
+    <div><h3>Data and code</h3><ul>
+      <li>Default valve: the 2J3 test valve of Hős et al. (2017), water at 890 m/s, at a low relief flow with 14% lift.</li>
+      <li>The motion comes from the water hammer equations, solved in your browser. The disc bounces off the seat with 80% of its speed.</li>
+      <li>The method is derived in the paper <a href="https://github.com/cruzjohann/prv-inlet-stability/blob/main/part3/Inlet_Reducers_and_Side_Legs_Cruz.pdf">Relief valve inlet lines with reducers and side legs</a> (PDF). The limit for a straight line is derived in <a href="https://www.linkedin.com/pulse/beyond-3-rule-part-2-where-quarter-wave-equation-comes-johann-cruz-telfc/">Beyond the 3% Rule, Part 2</a>.</li>
+      <li><a href="https://github.com/cruzjohann/prv-inlet-stability">Python code</a> and <a href="https://github.com/cruzjohann/engcalc/tree/main/inlet-layout">source of this page</a> on GitHub. <a href="../tools/">All tools</a>.</li></ul></div>
+  </div>
+  <p class="note">For discussion and learning. Not a design method. Johann Cruz, 2026.</p>
+</section>
+<script src="model.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
