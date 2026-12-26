@@ -226,6 +226,17 @@ footer :focus-visible{outline-color:var(--air)}
       <figure><a href="../leaking-valve/" tabindex="-1" aria-hidden="true"><svg data-fig="grow"></svg></a>
         <figcaption>Pressure at the closed valve of an example line: 1,600&nbsp;m of 300&nbsp;mm pipe, 4.9&nbsp;bar static, 6&nbsp;L/s leak.</figcaption></figure>
     </article>
+    <article class="tool wide">
+      <div class="text">
+        <h3><a href="../inlet-layout/">Relief valve inlet layout demo</a></h3>
+        <div>
+          <p>A long inlet line can make a relief valve chatter. Change the pipe sizes, the lengths or a closed side leg, and see which straight length the line acts like and whether the valve settles. For liquids only.</p>
+          <p class="go"><a class="btn" href="../inlet-layout/">Open inlet layout demo</a><a href="https://github.com/cruzjohann/prv-inlet-stability/blob/main/part3/Inlet_Reducers_and_Side_Legs_Cruz.pdf">Paper (PDF)</a></p>
+        </div>
+      </div>
+      <figure><a href="../inlet-layout/" tabindex="-1" aria-hidden="true"><svg data-fig="inlet"></svg></a>
+        <figcaption>Longest stable inlet line made of 3&nbsp;in and 2&nbsp;in pipe, against the limit for one pipe size. The order of the two sizes decides the result.</figcaption></figure>
+    </article>
     <div class="pair">
       <article class="tool">
         <figure><a href="../accumulator/" tabindex="-1" aria-hidden="true"><svg data-fig="acc"></svg></a>
@@ -250,6 +261,7 @@ footer :focus-visible{outline-color:var(--air)}
       <h4>Paper, code and article</h4>
       <ul class="list">
         <li><a href="../paper/Leaking_Valve_Pressure_Oscillation_Cruz.pdf">Pressure oscillation from a leaking valve</a><span>Growth rate, final pressure and bypass flow, PDF</span></li>
+        <li><a href="https://github.com/cruzjohann/prv-inlet-stability/blob/main/part3/Inlet_Reducers_and_Side_Legs_Cruz.pdf">Relief valve inlet lines with reducers and side legs</a><span>Equivalent length, checks and limits, PDF</span></li>
         <li><a href="https://github.com/cruzjohann/engcalc/tree/main/tmm-checks">Transfer matrix checks</a><span>Python and MATLAB code compared with the examples in Chaudhry, Applied Hydraulic Transients</span></li>
         <li><a href="https://www.linkedin.com/pulse/where-locate-accumulator-chaudhry-example-8-2-again-johann-cruz-vvhcc/">Where to locate an accumulator</a><span>Article on LinkedIn</span></li>
       </ul>
@@ -466,6 +478,12 @@ const FIG={
   g+=txt(xl,y-18,'Leak at 10/50',`${B} text-anchor="middle" fill="${C.ink}" font-size="15.5"`).replace('10/50','0.2 of the length');
   g+=txt(0,t-12,'Head swing, |h|/H<tspan font-size="11" dy="4">0</tspan>',`fill="${C.mute}" font-size="15"`);
   el.innerHTML=g+q.ax;
+ },
+ inlet(el){
+  const nar=el.clientWidth<520,q=frame(el,nar?330:400,[36,14,50,40],[0,100],[.6,1.4],[0,25,50,75,100],[.6,.8,1,1.2,1.4],{fy:v=>v.toFixed(1),xl:'Share of 3 in pipe, %',yl:'Allowed length, × limit for one size'}),{X,Y,l,r}=q,R=(77.9/52.5)**2,H=Math.PI/2;
+  const lim=(f,a)=>{if(f<=0||f>=1)return 1;let lo=0,hi=Math.min(1/f,1/(1-f));for(let i=0;i<50;i++){const x=(lo+hi)/2;Math.tan(H*x*f)*Math.tan(H*x*(1-f))<a?lo=x:hi=x}return lo};
+  const p=Array.from({length:51},(_,i)=>[2*i,lim(i/50,R)]),s=Array.from({length:51},(_,i)=>[2*i,lim(1-i/50,1/R)]),fs=nar?14.5:17;
+  el.innerHTML=q.g+`<path d="M${l} ${f1(Y(1))}H${f1(r)}" stroke="${C.ink}" stroke-width="1.5" stroke-dasharray="6 5"/><path d="${line(p,X,Y)}" fill="none" stroke="${C.gas}" stroke-width="2.6"/><path d="${line(s,X,Y)}" fill="none" stroke="${C.alarm}" stroke-width="2.6"/>`+txt(X(50),Y(1.29),'3 in at the vessel',`${B} text-anchor="middle" ${halo} fill="${C.gas}" font-size="${fs}"`)+txt(X(50),Y(.685),'2 in at the vessel',`${B} text-anchor="middle" ${halo} fill="${C.alarm}" font-size="${fs}"`)+txt(X(50),Y(1.02),'One pipe size',`text-anchor="middle" ${halo} fill="${C.ink}" font-size="${fs}"`)+q.ax;
  },
  grow(el){
   const nar=el.clientWidth<520,q=frame(el,nar?330:400,[36,nar?4:8,50,34],[0,6],[0,2.2],[0,1,2,3,4,5,6],[0,.5,1,1.5,2],{fy:v=>v?v.toFixed(1):'0',xl:'Time, min',yl:'Pressure, × static'}),{X,Y,l,r,t,b,id}=q,p=DATA.grow.filter(v=>v[0]<=6);
